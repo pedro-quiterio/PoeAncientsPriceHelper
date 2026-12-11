@@ -88,7 +88,7 @@ The canonical item names are the keys poe.ninja returns. Either reuse the commit
 ```bash
 # from a bash shell (Git Bash). Outputs one English name per line.
 UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/148 Safari/537.36"
-league="Runes of Aldur"; slug=$(echo "$league" | tr -d ' ' | tr A-Z a-z)
+league="Conquerors of Wraeclast"; slug=$(echo "$league" | tr -d ' ' | tr A-Z a-z)
 : > english_names.txt
 for t in Currency Runes Expedition Verisium UncutGems; do
   curl -s -A "$UA" -H "Referer: https://poe.ninja/poe2/economy/$slug/$(echo $t|tr A-Z a-z)" \

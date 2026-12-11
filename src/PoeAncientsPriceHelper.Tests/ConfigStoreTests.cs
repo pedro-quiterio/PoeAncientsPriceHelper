@@ -12,7 +12,7 @@ public class ConfigStoreTests
     {
         using var dir = new TempDir();
         var cfg = LoadFrom(dir.Path);
-        Assert.Equal("Runes of Aldur", cfg.LeagueName);
+        Assert.Equal("Conquerors of Wraeclast", cfg.LeagueName);
         Assert.Equal(8, cfg.OverlayXOffset);
         Assert.Equal("custom_prices.json", cfg.CustomPricesPath);
         Assert.Equal("VcF5", cfg.StartStopHotkey);
@@ -58,13 +58,30 @@ public class ConfigStoreTests
         Assert.Equal(loaded.AvailableLeagues.Count, loaded.AvailableLeagues.Distinct().Count());
     }
 
+    [Theory]
+    [InlineData("Runes of Aldur", "Conquerors of Wraeclast")]
+    [InlineData("HC Runes of Aldur", "HC Conquerors of Wraeclast")]
+    [InlineData("Forbidden Rites", "Conquerors of Wraeclast")]
+    [InlineData("HC Forbidden Rites", "HC Conquerors of Wraeclast")]
+    [InlineData("HC Conquerors of Wraeclast", "HC Conquerors of Wraeclast")]
+    [InlineData("Standard", "Standard")]
+    public void Load_MigratesEndedLeague_KeepingOtherSettings(string saved, string expected)
+    {
+        using var dir = new TempDir();
+        SaveTo(dir.Path, new AppConfig { LeagueName = saved, RegionWidth = 300, RegionHeight = 400 });
+        var loaded = LoadFrom(dir.Path);
+        Assert.Equal(expected, loaded.LeagueName);
+        Assert.Contains(loaded.LeagueName, loaded.AvailableLeagues);
+        Assert.True(loaded.IsCalibrated);
+    }
+
     [Fact]
     public void Load_ReturnsDefaults_WhenJsonMalformed()
     {
         using var dir = new TempDir();
         File.WriteAllText(Path.Combine(dir.Path, "config.json"), "{ invalid json !!!");
         var cfg = LoadFrom(dir.Path);
-        Assert.Equal("Runes of Aldur", cfg.LeagueName);
+        Assert.Equal("Conquerors of Wraeclast", cfg.LeagueName);
     }
 
     [Fact]

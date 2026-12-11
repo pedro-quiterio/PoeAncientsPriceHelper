@@ -5,10 +5,11 @@ namespace PoeAncientsPriceHelper;
 
 internal sealed class AppConfig
 {
-    public string LeagueName { get; set; } = "Runes of Aldur";
-    // Leagues offered in the settings dropdown. Add more here as new leagues launch.
-    // The string is used verbatim as poe.ninja's API league param, so "HC Runes of Aldur" is the
-    // Hardcore variant of "Runes of Aldur". "Standard" is the permanent league, added for players not
+    public string LeagueName { get; set; } = "Conquerors of Wraeclast";
+    // Leagues offered in the settings dropdown. Add more here as new leagues launch, and when
+    // dropping an ended one, map it in EndedLeagues below so saved configs move to its successor.
+    // The string is used verbatim as poe.ninja's API league param, so "HC Conquerors of
+    // Wraeclast" is the Hardcore variant of "Conquerors of Wraeclast". "Standard" is the permanent league, added for players not
     // on a temp league (#59) — poe.ninja returns real exchange data for it. (Permanent "Hardcore" is
     // deliberately omitted: poe.ninja carries no exchange data for it, so it would only ever price
     // blank.) [JsonIgnore]: this is an app-defined constant, not user data — persisting it makes
@@ -16,7 +17,25 @@ internal sealed class AppConfig
     // duplicating every entry. Keep it code-only.
     [JsonIgnore]
     public List<string> AvailableLeagues { get; set; } =
-        ["Runes of Aldur", "HC Runes of Aldur", "Forbidden Rites", "HC Forbidden Rites", "Standard"];
+        ["Conquerors of Wraeclast", "HC Conquerors of Wraeclast", "Standard"];
+
+    // Ended league → its successor. A saved league missing from AvailableLeagues would otherwise leave
+    // the dropdown showing the new league while prices were still fetched for the old one. Only known
+    // ended leagues are mapped, so a hand-edited LeagueName is left alone.
+    private static readonly Dictionary<string, string> EndedLeagues = new()
+    {
+        ["Runes of Aldur"] = "Conquerors of Wraeclast",
+        ["HC Runes of Aldur"] = "HC Conquerors of Wraeclast",
+        ["Forbidden Rites"] = "Conquerors of Wraeclast",
+        ["HC Forbidden Rites"] = "HC Conquerors of Wraeclast",
+    };
+
+    public void MigrateEndedLeague()
+    {
+        if (LeagueName is not null && EndedLeagues.TryGetValue(LeagueName, out var successor))
+            LeagueName = successor;
+    }
+
     public int RegionX { get; set; } = 0;
     public int RegionY { get; set; } = 0;
     public int RegionWidth { get; set; } = 0;

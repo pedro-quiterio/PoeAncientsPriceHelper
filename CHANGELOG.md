@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.16.0] — 2026-12-11
+
+### Added
+
+- **Conquerors of Wraeclast league support.** The Path of Exile 2 1.0 league and its Hardcore counterpart
+  are now selectable in the League dropdown, and the softcore league is the default. Prices appear as soon
+  as poe.ninja has trade data for the league, which can take a while after launch.
+
+### Changed
+
+- **Ended leagues removed.** Runes of Aldur and Forbidden Rites (and their Hardcore versions) are gone from
+  the dropdown. If you had one selected, the app moves you to Conquerors of Wraeclast, or to its Hardcore
+  version if you were on Hardcore. Your calibration and other settings are kept.
+
 ## [3.15.0] — 2026-09-28
 
 ### Added

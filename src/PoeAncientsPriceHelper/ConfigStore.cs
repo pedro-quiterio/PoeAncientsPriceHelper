@@ -14,7 +14,9 @@ internal static class ConfigStore
         try
         {
             if (!File.Exists(path)) return new AppConfig();
-            return JsonConvert.DeserializeObject<AppConfig>(File.ReadAllText(path)) ?? new AppConfig();
+            var config = JsonConvert.DeserializeObject<AppConfig>(File.ReadAllText(path)) ?? new AppConfig();
+            config.MigrateEndedLeague();
+            return config;
         }
         catch { return new AppConfig(); }
     }

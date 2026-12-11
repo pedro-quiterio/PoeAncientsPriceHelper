@@ -118,12 +118,12 @@ public class PriceRepositoryTests
         Assert.True(repo.Prices.ContainsKey("chilling flux"));
     }
 
-    // The league name (e.g. the "HC Runes of Aldur" Hardcore variant) is used verbatim — URL-escaped —
+    // The league name (e.g. the "HC Conquerors of Wraeclast" Hardcore variant) is used verbatim — URL-escaped —
     // as poe.ninja's API league param, and slugged into the Referer.
     [Theory]
-    [InlineData("Runes of Aldur", "league=Runes%20of%20Aldur&", "/economy/runesofaldur/")]
-    [InlineData("HC Runes of Aldur", "league=HC%20Runes%20of%20Aldur&", "/economy/hcrunesofaldur/")]
-    [InlineData("Forbidden Rites", "league=Forbidden%20Rites&", "/economy/forbiddenrites/")]
+    [InlineData("Conquerors of Wraeclast", "league=Conquerors%20of%20Wraeclast&", "/economy/conquerorsofwraeclast/")]
+    [InlineData("HC Conquerors of Wraeclast", "league=HC%20Conquerors%20of%20Wraeclast&", "/economy/hcconquerorsofwraeclast/")]
+    [InlineData("Standard", "league=Standard&", "/economy/standard/")]
     public async Task LeagueName_DrivesApiParamAndReferer(string league, string expectedParam, string expectedSlug)
     {
         var handler = new CapturingFakeHttpHandler(FakeApiResponse);
