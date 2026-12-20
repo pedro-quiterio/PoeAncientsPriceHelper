@@ -49,6 +49,18 @@ public class RumourPanelDetectorTests
     }
 
     [Fact]
+    public void Detect_ConsumesFooter_NotTreatedAsRumourRow()
+    {
+        // The footer title changed from "Requires:" to "Consumes:" (#77); it showed up as an unknown rumour.
+        var lines = PanelLines().Select(l => l.Text == "Requires:" ? l with { Text = "CONSUMES:" } : l).ToList();
+        var panel = RumourPanelDetector.Detect(lines);
+        Assert.NotNull(panel);
+        Assert.Equal(
+            new[] { "Somethin' fishy...", "Sulphite!", "Unknown ruins..." },
+            panel!.RumourLines.Select(l => l.Text).ToArray());
+    }
+
+    [Fact]
     public void Detect_GarbledTitle_NotTreatedAsRumourRow()
     {
         // "UNCHARTED WATERS" is recognised as the header, but the "ISLAND RUMOURS" title is OCR-garbled

@@ -16,9 +16,10 @@ internal static class RumourPanelDetector
 {
     // Signature tokens unique to the panel — any one identifies it (matched fuzzily, since the stylised
     // header OCRs roughly). The rumour names sit directly beneath the lowest HEADER signature (the
-    // "Island Rumours" tab) and above the FOOTER signature (the "Requires / Expedition Logbook" block).
+    // "Island Rumours" tab) and above the FOOTER signature (the "Requires / Expedition Logbook" block;
+    // the game now titles it "Consumes", #77).
     private static readonly string[] HeaderSignatures = ["island rumours", "uncharted waters"];
-    private static readonly string[] FooterSignatures = ["expedition logbook", "requires"];
+    private static readonly string[] FooterSignatures = ["expedition logbook", "requires", "consumes"];
     // Boilerplate inside the panel that is not a rumour name.
     private static readonly string[] Boilerplate = ["use a logbook to chart the area"];
 

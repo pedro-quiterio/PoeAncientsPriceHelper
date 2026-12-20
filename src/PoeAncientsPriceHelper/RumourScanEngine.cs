@@ -125,12 +125,20 @@ internal sealed class RumourScanEngine : IDisposable
                 {
                     lastGate = now;
                     var overrideRegion = _worldRegion();
-                    var gateRegion = overrideRegion ?? WorldGateRegion(gateArea);
+                    var gateRegion = overrideRegion ?? WorldLabelRegion(gateArea);
                     // The stylised "WORLD" banner is small (~20px) at low/windowed resolutions and OCRs
                     // as nothing at native size, so upscale the tiny gate region before reading it (#45).
                     int upscale = GateUpscale(gateRegion.Height);
                     var gateLines = _scanner.CaptureLines(gateRegion, upscale);
                     bool nowOnMap = ContainsWorldToken(gateLines);
+                    if (!nowOnMap && overrideRegion is null)
+                    {
+                        // Tight crop missed: try the wider band, for layouts where the label is off-centre.
+                        gateRegion = WorldGateRegion(gateArea);
+                        upscale = GateUpscale(gateRegion.Height);
+                        gateLines = _scanner.CaptureLines(gateRegion, upscale);
+                        nowOnMap = ContainsWorldToken(gateLines);
+                    }
                     RumourDiag.Log(
                         $"gate poeFound={poeFound} src={(poeFound ? game.Source : "-")} " +
                         $"gateRegion={gateRegion} x{upscale} manual={overrideRegion is not null} WORLD={nowOnMap} " +
@@ -202,6 +210,17 @@ internal sealed class RumourScanEngine : IDisposable
         // clearing its slots when the panel closes).
         _stabilizer.Reset();
         if (_showing) { RumourOverlayManager.HideNow(); IsShowing = false; }
+    }
+
+    // Tight crop around the label itself, tried before the wider band below. The wider band also takes in
+    // the banner's ornate ends, which make Windows OCR drop the word entirely at some sizes: at 1920x1080
+    // it read the ACT buttons but never "WORLD" (#77), while this crop reads at every size from 720p to
+    // 4K. Sized from the HEIGHT because the game UI scales with it, so an ultrawide gets the same crop.
+    public static Rectangle WorldLabelRegion(Rectangle area)
+    {
+        int w = Math.Clamp(area.Height * 2 / 9, 1, Math.Max(1, area.Width));
+        int h = Math.Max(1, area.Height / 8);
+        return new Rectangle(area.Left + (area.Width - w) / 2, area.Top, w, h);
     }
 
     // The small top-centre band where the Atlas shows the "WORLD" label, relative to the passed area —

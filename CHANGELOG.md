@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.16.2] — 2026-12-20
+
+### Fixed
+
+- **Island Rumour ratings not showing at 1920x1080.** The app recognises the Atlas by reading the WORLD
+  title, but the ornate ends of that banner could make it unreadable at some resolutions, so the ratings
+  never appeared (#77). It now reads a tighter area around the title first.
+- **Stray "unknown" row under the rumours.** The panel's footer is now titled "Consumes", which was being
+  listed as an unknown rumour.
+
 ## [3.16.1] — 2026-12-20
 
 ### Fixed

@@ -82,6 +82,15 @@ public class RumourScanEngineTests
         Assert.True(gate.Left <= 970 && gate.Right >= 1030);   // the label's horizontal extent
     }
 
+    [Theory]
+    [InlineData(0, 0, 1920, 1080, 840, 240)]      // #77: label at x 921 to 999, banner ends beyond ~830/1090
+    [InlineData(0, 0, 3440, 1440, 1560, 320)]     // ultrawide: same crop as 2560x1440, still centred
+    [InlineData(100, 50, 1280, 720, 660, 160)]    // windowed client offset from the monitor origin
+    public void WorldLabelRegion_IsCentredAndSizedFromHeight(int x, int y, int w, int h, int left, int width)
+    {
+        Assert.Equal(new Rectangle(left, y, width, h / 8), RumourScanEngine.WorldLabelRegion(new Rectangle(x, y, w, h)));
+    }
+
     [Fact]
     public void ContainsWorldToken_TrueWhenControllerAtlasTitlePresent()
     {
