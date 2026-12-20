@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.16.1] — 2026-12-20
+
+### Fixed
+
+- **Kalguuran skill rewards no longer show the uncut gem price.** Rows such as `Skill Level 20: Bitter Dead`
+  on the Runeshape Combinations panel were priced as an Uncut Skill Gem of the same level (since 3.11.0).
+  Those rewards are already cut gems that can't be turned back into an uncut gem, so a level 20 row could
+  show several divines it wasn't worth. They now show no price. Real uncut gems are priced as before.
+
 ## [3.16.0] — 2026-12-11
 
 ### Added

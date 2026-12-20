@@ -54,19 +54,17 @@ public class FuzzyMatchTests
         Assert.Equal(expectedKey, key);
     }
 
-    // The rune-combination panel spells an uncut-skill-gem reward as "Skill Level N: <skill>" (no "gem"
-    // word), so it must pin to the same uncut-skill-gem key as the exchange panel's "uncut skill gem
-    // level N". Every skill at a level is the same uncut gem, so the trailing skill name is ignored.
-    // Strings below are the exact OCR-normalized forms produced from the #59 report screenshots (gkabos).
+    // The Runeshape Combinations panel's "Skill Level N: <skill>" rewards are already-cut Kalguuran
+    // gems that can't be turned back into an uncut gem, so they must not take the uncut gem price.
     [Theory]
-    [InlineData("skill level 20 skyfall", "uncut skill gem level 20")]
-    [InlineData("skill level 20 triskelion cascade", "uncut skill gem level 20")]
-    [InlineData("skill level 20 animus exchange", "uncut skill gem level 20")]
-    [InlineData("skill level 7 leylines", "uncut skill gem level 7")]
-    public void TryResolveGemKey_RuneCombinationSkillReward_PinsUncutSkillGem(string ocr, string expectedKey)
+    [InlineData("skill level 20 skyfall")]
+    [InlineData("skill level 20 verisium manifestations")]
+    [InlineData("skill level 20 bitter dead")]
+    [InlineData("skill level 7 leylines")]
+    public void TryResolveGemKey_RuneshapeSkillReward_IsNotAnUncutGem(string ocr)
     {
-        Assert.True(ScanEngine.TryResolveGemKey(ocr, out var key));
-        Assert.Equal(expectedKey, key);
+        Assert.False(ScanEngine.TryResolveGemKey(ocr, out var key));
+        Assert.Null(key);
     }
 
     // A gem whose level can't be read is still recognised as a gem (so it never falls through to
