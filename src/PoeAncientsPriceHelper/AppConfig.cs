@@ -74,6 +74,10 @@ internal sealed class AppConfig
     // until proven on a range of hardware. Missing in older configs → the default false (stable path).
     public bool ScrollTrackingEnabled { get; set; } = false;
 
+    // Draw the matched item name beside each price (#76), so a wrong match is visible at a glance. Read
+    // live by the scan loop. Missing in older configs: the default false (prices only, as before).
+    public bool ShowItemNames { get; set; } = false;
+
     // Island Rumour helper (#36). Enabled by default; when off, the WORLD-gated auto-detect loop is
     // fully idle (no gate check, no OCR). Missing in older configs → the initializer keeps these
     // defaults (Newtonsoft only overwrites keys present in the file), exactly like AutoStart above.

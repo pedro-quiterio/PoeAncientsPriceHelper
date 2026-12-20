@@ -9,6 +9,8 @@ stack is worth.
 
 - **Live prices** next to each list row, sourced from poe.ninja (auto-refreshed every 30 minutes).
 - **Stack-aware** — shows the total and the per-item price, e.g. `2 (0.5 each)`.
+- **Optional item names** — turn on **Settings → “Show the matched item name next to each price”** to see
+  which item each price belongs to, so a wrong match is easy to spot. Off by default.
 - **Uncut gems** (skill / spirit / support) priced by exact type **and level** — a row shows `?`
   rather than a guessed price if the gem type or level can't be read cleanly (neighbouring levels
   can differ several-fold, so a wrong-level price would be misleading).

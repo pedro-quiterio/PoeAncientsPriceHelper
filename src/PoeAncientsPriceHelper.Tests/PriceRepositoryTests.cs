@@ -54,6 +54,7 @@ public class PriceRepositoryTests
 
         Assert.True(repo.Prices.ContainsKey("chilling flux"));
         Assert.True(repo.Prices.ContainsKey("support scattering flame"));
+        Assert.Equal("Chilling Flux", repo.Prices["chilling flux"].DisplayName);   // poe.ninja spelling, for the overlay (#76)
         Assert.Equal(0.5m, repo.Prices["chilling flux"].DivineValue);
         Assert.Equal(40.0m, repo.Prices["chilling flux"].ExaltedValue); // 0.5 * 80
     }

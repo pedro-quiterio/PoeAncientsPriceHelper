@@ -28,6 +28,15 @@ public class ConfigStoreTests
     }
 
     [Fact]
+    public void ShowItemNames_DefaultsOff_AndRoundTrips()
+    {
+        using var dir = new TempDir();
+        Assert.False(LoadFrom(dir.Path).ShowItemNames);
+        SaveTo(dir.Path, new AppConfig { ShowItemNames = true });
+        Assert.True(LoadFrom(dir.Path).ShowItemNames);
+    }
+
+    [Fact]
     public void RoundTrip_AllFields()
     {
         using var dir = new TempDir();

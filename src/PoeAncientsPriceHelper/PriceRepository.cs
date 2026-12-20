@@ -8,7 +8,7 @@ namespace PoeAncientsPriceHelper;
 
 // DivineValue  = price in divine orbs (primaryValue from API)
 // ExaltedValue = DivineValue * core.rates.exalted (computed, for display when < 1 divine)
-internal sealed record PriceEntry(decimal DivineValue, decimal ExaltedValue, bool HasMarketData = true);
+internal sealed record PriceEntry(decimal DivineValue, decimal ExaltedValue, bool HasMarketData = true, string DisplayName = "");
 
 // Atomic snapshot of prices + length index, published together so the scan loop can never
 // see a new _prices with a stale _keysByLength (or vice versa) during a background refresh.
@@ -212,13 +212,13 @@ internal sealed class PriceRepository : IDisposable
                 if (string.IsNullOrEmpty(key)) continue;
                 if (primaryValueToken is null || primaryValueToken.Type == JTokenType.Null)
                 {
-                    result[key] = new PriceEntry(0m, 0m, HasMarketData: false);
+                    result[key] = new PriceEntry(0m, 0m, HasMarketData: false, DisplayName: name);
                     continue;
                 }
                 var primaryValue = primaryValueToken.Value<decimal>();
                 var divineValue = primaryValue * divinePerPrimary;
                 var exaltedValue = Math.Round(primaryValue * exaltedPerPrimary, 1);
-                result[key] = new PriceEntry(divineValue, exaltedValue);
+                result[key] = new PriceEntry(divineValue, exaltedValue, DisplayName: name);
             }
         }
         catch (Exception ex)
@@ -243,7 +243,7 @@ internal sealed class PriceRepository : IDisposable
             {
                 var key = NameNormalizer.Normalize(rawKey);
                 if (!string.IsNullOrEmpty(key))
-                    dict[key] = new PriceEntry(entry.DivineValue, entry.ExaltedValue);
+                    dict[key] = new PriceEntry(entry.DivineValue, entry.ExaltedValue, DisplayName: rawKey);
             }
         }
         catch (Exception ex)

@@ -148,6 +148,11 @@
                       Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
             <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
                        Text="On by default: pricing pauses when you alt-tab away and resumes when you return. Turn off to keep scanning even when the game isn't in front (uses more CPU in the background)."/>
+            <CheckBox x:Name="ShowItemNamesBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
+                      Content="Show the matched item name next to each price"
+                      Checked="ShowItemNamesBox_Changed" Unchecked="ShowItemNamesBox_Changed"/>
+            <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="Off by default. Shows which item each price belongs to, so you can spot a wrong match. Applies right away."/>
             <CheckBox x:Name="ScrollTrackingBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
                       Content="Follow the panel while scrolling (experimental)"
                       Checked="ScrollTrackingBox_Changed" Unchecked="ScrollTrackingBox_Changed"/>

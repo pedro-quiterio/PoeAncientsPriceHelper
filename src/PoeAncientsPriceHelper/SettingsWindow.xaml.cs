@@ -64,6 +64,7 @@ public partial class SettingsWindow : Window
 
         AutoStartBox.IsChecked = _config.AutoStart;
         PauseWhenUnfocusedBox.IsChecked = _config.PauseWhenGameNotFocused;
+        ShowItemNamesBox.IsChecked = _config.ShowItemNames;
         ScrollTrackingBox.IsChecked = _config.ScrollTrackingEnabled;
 
         // Rumour helper (#36): on/off + scan rate presets. Tag carries the interval in ms persisted to
@@ -158,6 +159,14 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         _config.PauseWhenGameNotFocused = PauseWhenUnfocusedBox.IsChecked == true;
+        ConfigStore.Save(_config);
+    }
+
+    // Matched item names on the overlay (#76). Read live by the scan loop, so no restart is needed.
+    private void ShowItemNamesBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _config.ShowItemNames = ShowItemNamesBox.IsChecked == true;
         ConfigStore.Save(_config);
     }
 

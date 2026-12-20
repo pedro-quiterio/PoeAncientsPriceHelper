@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.17.0] — 2026-12-20
+
+### Added
+
+- **Optional item names next to prices** (off by default, under Settings). When on, each price also shows
+  the name of the item it was matched to, so a wrong match is easy to spot without debug mode. Turning it
+  on or off applies right away. Suggested by [@R3ality](https://github.com/R3ality) (#76).
+
 ## [3.16.2] — 2026-12-20
 
 ### Fixed

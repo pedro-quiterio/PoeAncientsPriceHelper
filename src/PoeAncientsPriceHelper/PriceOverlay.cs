@@ -12,12 +12,20 @@ namespace PoeAncientsPriceHelper;
 // Name is the normalized item name (used to confirm/lock a row across OCR passes).
 // ExactMatch = the name matched a price key exactly (not via prefix/fuzzy) — high confidence,
 // so it can lock on the first read instead of needing a second confirming read.
+// DisplayName = the matched item as poe.ninja spells it, drawn beside the price when names are on (#76).
 // Meme: easter-egg rows that show a special icon + caption instead of a real price.
 //   Mirror     — OCR'd "5x random currency" → Mirror of Kalandra icon + "5 Mirrors" (always ranks top).
 //   Headhunter — OCR'd "unique belt"        → Headhunter icon + "Headhunter!".
 internal enum MemeKind { None, Mirror, Headhunter, NoInfo }
 
-internal sealed record PriceRow(int CenterY, string OcrText, decimal DivineValue, decimal ExaltedValue, bool HasPrice, int Multiplier = 1, string Name = "", bool ExactMatch = false, MemeKind Meme = MemeKind.None, bool MultiplierExplicit = false);
+internal sealed record PriceRow(int CenterY, string OcrText, decimal DivineValue, decimal ExaltedValue, bool HasPrice, int Multiplier = 1, string Name = "", bool ExactMatch = false, MemeKind Meme = MemeKind.None, bool MultiplierExplicit = false, string DisplayName = "")
+{
+    // The text for the optional item-name label: what the row was MATCHED to, not what OCR read, so a
+    // wrong match shows. Empty for easter-egg rows, whose caption already says what they are.
+    public string NameLabel =>
+        !HasPrice || Meme is MemeKind.Mirror or MemeKind.Headhunter ? ""
+        : DisplayName.Length > 0 ? DisplayName : Name;
+}
 
 internal sealed class PriceOverlayForm : Form
 {
@@ -25,6 +33,8 @@ internal sealed class PriceOverlayForm : Form
     private bool _panelOpen;
     private bool _reading;  // panel detected, prices not yet resolved → show a "reading…" hint
     private bool _debug;   // F3 toggles the diagnostic boxes/region/"?" text; prices show regardless
+    private bool _showNames;   // draw the matched item name after each price (#76)
+    private bool _lastShowNames;
     // Snapshot of the last rendered state — UpdateState is called ~10x/s by the scan loop, so we skip
     // the (relatively expensive) RenderLayered pass when nothing actually changed.
     private IReadOnlyList<PriceRow> _lastRenderedRows = [];
@@ -37,6 +47,8 @@ internal sealed class PriceOverlayForm : Form
     private readonly int _xOffset;
     private readonly Font _priceFont = new("Consolas", 20, FontStyle.Bold);
     private readonly Font _debugFont = new("Consolas", 18, FontStyle.Regular);
+    private readonly Font _nameFont = new("Segoe UI", 12, FontStyle.Regular);
+    private const int NameGap = 8;
     private const int IconSize = 38;
     private const int RowHalfHeight = 25;
     // Cached render buffer (monitor-sized ARGB bitmap). Reused across renders to avoid allocating
@@ -74,21 +86,22 @@ internal sealed class PriceOverlayForm : Form
         }
     }
 
-    public void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud)
+    public void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud, bool showNames = false)
     {
         if (IsDisposed) return;
-        if (InvokeRequired) { BeginInvoke(() => UpdateState(rows, panelOpen, reading, debugHud)); return; }
+        if (InvokeRequired) { BeginInvoke(() => UpdateState(rows, panelOpen, reading, debugHud, showNames)); return; }
         _rows = rows;
         _panelOpen = panelOpen;
         _reading = reading;
         _debugHud = debugHud ?? "";
+        _showNames = showNames;
 
         // ApplyVisibility must run on every visibility transition (show/hide) even if the rows are
         // unchanged; RenderLayered only needs to run when something the user can see actually changed.
         bool shouldShow = _panelOpen || _reading || _debug;
         bool visibilityChanged = shouldShow != Visible;
         bool rowsChanged = !_rows.SequenceEqual(_lastRenderedRows);
-        bool stateChanged = _panelOpen != _lastPanelOpen || _reading != _lastReading;
+        bool stateChanged = _panelOpen != _lastPanelOpen || _reading != _lastReading || _showNames != _lastShowNames;
         bool hudChanged = _debug && _debugHud != _lastDebugHud;   // only the F3 layer draws the HUD
 
         if (visibilityChanged || rowsChanged || stateChanged || hudChanged)
@@ -98,6 +111,7 @@ internal sealed class PriceOverlayForm : Form
             _lastRenderedRows = _rows.ToArray();  // snapshot to avoid aliasing the scan loop's buffer
             _lastPanelOpen = _panelOpen;
             _lastReading = _reading;
+            _lastShowNames = _showNames;
             _lastDebugHud = _debugHud;
         }
     }
@@ -276,13 +290,17 @@ internal sealed class PriceOverlayForm : Form
 
     private void DrawPrice(Graphics g, PriceRow row, int x, int screenY, bool highlightTop)
     {
+        string name = _showNames ? row.NameLabel : "";
+        int nameWidth = name.Length == 0 ? 0 : NameGap + (int)Math.Ceiling(g.MeasureString(name, _nameFont).Width);
+
         // Known item with no trading data — show "no info" instead of a price.
         if (row.Meme == MemeKind.NoInfo)
         {
             int w = (int)Math.Ceiling(g.MeasureString("no info", _debugFont).Width);
-            DrawBackdrop(g, x, screenY, w + 4);
+            DrawBackdrop(g, x, screenY, w + 4 + nameWidth);
             using var grayBrush = new SolidBrush(Color.FromArgb(160, Color.Gray));
             g.DrawString("no info", _debugFont, grayBrush, x + 2, screenY - _debugFont.Height / 2);
+            DrawName(g, name, x + w + 4, screenY);
             return;
         }
 
@@ -326,7 +344,8 @@ internal sealed class PriceOverlayForm : Form
             ? $"{total.ToString(fmt, inv)} ({unit.ToString(fmt, inv)} each)"
             : total.ToString(fmt, inv);
 
-        DrawBackdrop(g, x, screenY, IconSize + 2 + (int)Math.Ceiling(g.MeasureString(label, _priceFont).Width));
+        int priceWidth = IconSize + 2 + (int)Math.Ceiling(g.MeasureString(label, _priceFont).Width);
+        DrawBackdrop(g, x, screenY, priceWidth + nameWidth);
         DrawIcon(g, useDivine ? _icons.Divine : _icons.Exalted, useDivine ? "d" : "ex", x, iconY);
 
         // Most valuable row → bright green; otherwise gold (divine) / white (exalted).
@@ -335,6 +354,15 @@ internal sealed class PriceOverlayForm : Form
         // Vertically center the (now smaller) text against the row, not the icon top.
         int textY = screenY - _priceFont.Height / 2;
         g.DrawString(label, _priceFont, brush, x + IconSize + 2, textY);
+        DrawName(g, name, x + priceWidth, screenY);
+    }
+
+    // The matched item name, after the price on the same backdrop (which the caller already widened).
+    private void DrawName(Graphics g, string name, int x, int centerY)
+    {
+        if (name.Length == 0) return;
+        using var brush = new SolidBrush(Color.FromArgb(215, 215, 220));
+        g.DrawString(name, _nameFont, brush, x + NameGap, centerY - _nameFont.Height / 2);
     }
 
     // A rounded, semi-transparent slate plate behind the icon + price so they read clearly over busy
@@ -392,7 +420,7 @@ internal sealed class PriceOverlayForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _priceFont.Dispose(); _debugFont.Dispose(); _renderBuffer?.Dispose(); }
+        if (disposing) { _priceFont.Dispose(); _debugFont.Dispose(); _nameFont.Dispose(); _renderBuffer?.Dispose(); }
         base.Dispose(disposing);
     }
 
@@ -498,8 +526,8 @@ internal static class PriceOverlayManager
     public static void Hide() =>
         WithForm(f => f.Invoke(() => { if (!f.IsDisposed) f.Close(); }));
 
-    public static void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud = null) =>
-        WithForm(f => f.UpdateState(rows, panelOpen, reading, debugHud));
+    public static void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud = null, bool showNames = false) =>
+        WithForm(f => f.UpdateState(rows, panelOpen, reading, debugHud, showNames));
 
     public static void ForceTopmost() => WithForm(f => f.ForceTopmost());
 
