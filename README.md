@@ -11,16 +11,19 @@ stack is worth.
 - **Stack-aware** — shows the total and the per-item price, e.g. `2 (0.5 each)`.
 - **Optional item names** — turn on **Settings → “Show the matched item name next to each price”** to see
   which item each price belongs to, so a wrong match is easy to spot. Off by default.
+- **Works with non-English clients** — German, French, Portuguese, Russian, Spanish and Traditional
+  Chinese. Pick yours under **Settings → Game language**. Windows needs the OCR pack for that language.
 - **Uncut gems** (skill / spirit / support) priced by exact type **and level** — a row shows `?`
   rather than a guessed price if the gem type or level can't be read cleanly (neighbouring levels
-  can differ several-fold, so a wrong-level price would be misleading).
+  can differ several-fold, so a wrong-level price would be misleading). Kalguuran skill rewards are not uncut gems, so they show
+  no price.
 - **GPU-accelerated capture** — uses Windows Graphics Capture (WGC) by default for low CPU usage,
   with automatic fallback to legacy GDI if WGC is unavailable.
 - **Windows OCR engine** — uses the native `Windows.Media.Ocr` (WinRT) for fast, accurate detection
   of on-screen text. No external OCR dependencies.
 - **Automatic updates (since v3.0.0)** — installs and updates itself from GitHub Releases. When a new
-  version is out, click **Update now** in the app (or just close it and the update is applied silently
-  the next time you launch). No re-downloading, no re-unzipping, and **your calibration and settings are
+  version is out, click **Update now** in the app (or just close it and the update is
+  applied silently). No re-downloading, no re-unzipping, and **your calibration and settings are
   kept**. See [How updates work](#how-updates-work).
 - **Click-through overlay** that never gets in the way of the game.
 - **One-time calibration** — just drag a box around the in-game list panel.
@@ -35,12 +38,12 @@ stack is worth.
   **Toxic**, a dark green gradient with a low-light feel.
 - **🗺️ Island Rumour helper (experimental)** — optionally watches the Atlas and shows each rumour's
   map / mods / rating (from a community spreadsheet) next to the *Uncharted Waters / Island Rumours*
-  panel. It finds the Atlas by the **WORLD** label automatically; on windowed / custom-resolution
-  setups where that can't be read, turn off auto-detect in **Settings** and drag a box over the WORLD
-  label yourself.
-- **Pauses when you tab away** — scanning stops while the game isn't the active window (or is minimized or
-  closed) and resumes when you return, so it isn't wasting cycles in the background. If it ever misbehaves on an unusual
-  focus setup, you can turn this off in **Settings → “Only scan while Path of Exile is the active
+  panel. It finds the Atlas by the **WORLD** label (**ATLAS** on a controller) automatically; on windowed / custom-resolution
+  setups where that can't be read, turn off auto-detect in **Settings** and drag a box over that
+  label yourself. English clients only.
+- **Pauses when you tab away** — scanning stops while the game isn't the active window (or is
+  minimized or closed) and resumes when you return, so it isn't wasting cycles in the background. If it
+  ever misbehaves on an unusual focus setup, you can turn this off in **Settings → “Only scan while Path of Exile is the active
   window”** to keep pricing running regardless of what's in front.
 
 ## Download & install
@@ -63,8 +66,9 @@ remembers your calibration and settings (see [How updates work](#how-updates-wor
 
 The app updates itself straight from this repo's GitHub Releases — there's no separate update server.
 
-- On startup it quietly checks for a newer release and, if there is one, downloads it in the background.
-- When ready, an **Update now** link appears in the settings window — click it to install and relaunch
+- On startup and every 30 minutes it quietly checks for a newer release and, if there is one, downloads
+  it in the background.
+- When ready, an **Update now** link appears in the main window — click it to install and relaunch
   instantly into the new version.
 - Prefer not to interrupt what you're doing? Just ignore it. The next time you **close** the app, the
   staged update is applied silently, so you're already on the new version the next time you open it.
@@ -132,9 +136,9 @@ The overlay pauses itself while Path of Exile isn't the active window (so it isn
 background). On most setups it resumes the moment you're back in the game, but some unusual focus
 configurations can make it read the game as “not in front” even while you're playing — the overlay
 then stays hidden. If that happens, open **Settings** and untick **“Only scan while Path of Exile is
-the active window.”** Pricing will then run regardless of what's focused. (The **Open logs** link on
-the main window shows a `paused (game not foreground)` line with the window that grabbed focus, if
-you want to report the setup.)
+the active window.”** Pricing will then run regardless of what's focused. (If you
+want to report the setup, `activity.log` in `%LocalAppData%\PoeAncientsPriceHelper` has a `scan paused` line
+naming the program that was in front.)
 
 ### Some antivirus software flags it as malware
 
@@ -177,7 +181,8 @@ dotnet publish src/PoeAncientsPriceHelper/ -c Release -r win-x64 --self-containe
 
 ## Capture backend
 
-The screen capture method is configurable via `config.json`:
+The screen capture method is configurable in **Settings → Capture mode**, or via
+`CaptureBackend` in `config.json`:
 
 | Value | Description |
 |---|---|

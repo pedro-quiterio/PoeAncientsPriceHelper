@@ -63,11 +63,14 @@
   </ol>
 
   <h2>Choose your league</h2>
-  <p>Use the <strong>League</strong> dropdown at the top of the window to match the league you’re playing. It includes both the standard (softcore) league and its <strong>Hardcore</strong> variant — e.g. <code>Runes of Aldur</code> and <code>HC Runes of Aldur</code>. Pick the right one so prices come from the matching poe.ninja economy. Switching re-fetches prices automatically, and your choice is remembered next time.</p>
+  <p>Use the <strong>League</strong> dropdown at the top of the window to match the league you’re playing. It includes the current league, its <strong>Hardcore</strong> variant (the names starting with <code>HC</code>) and the permanent <code>Standard</code> league. Pick the right one so prices come from the matching poe.ninja economy. Switching re-fetches prices automatically, and your choice is remembered next time.</p>
   <div class="note">Hardcore and softcore are priced in different currencies (softcore in Divine Orbs, hardcore in Exalted Orbs). The overlay handles this for you and shows the correct currency icon per item — just make sure the dropdown matches your league.</div>
 
+  <h2>Choose your game language</h2>
+  <p>If you don’t play in English, open <strong>Settings</strong> and set <strong>Game language</strong> to match your Path of Exile 2 client. German, French, Portuguese, Russian, Spanish and Traditional Chinese are supported. Windows needs the text recognition pack for that language too. The Island Rumour helper only works with an English client.</p>
+
   <h2>Step 1 — Calibrate the panel</h2>
-  <p><strong>Calibration tells the app <em>where</em> on your screen the in-game list appears.</strong> You only need to do this once (and again if you change resolution or move the panel).</p>
+  <p><strong>Calibration tells the app <em>where</em> on your screen the in-game list appears.</strong> You only need to do this once (and again if you change resolution, or move the game window to another place or monitor).</p>
   <ol>
     <li>Click <strong>Calibrate Region</strong> in the app (or press <kbd>F4</kbd> any time).</li>
     <li>Your screen dims. <strong>Drag a box</strong> around the in-game item list panel.</li>
@@ -82,12 +85,14 @@
   <p>Just open a list panel in game. Once calibrated, the app always scans by itself, so there is nothing to start or stop. It pauses while Path of Exile isn’t in front and resumes when you return. Prices appear to the right of each row. For stacks, the line shows the <strong>total</strong> followed by the per-item price, e.g. <code>2 (0.5 each)</code>.</p>
   <figure>
     <img src="pricing.png" alt="The overlay showing prices next to each item in the list">
-    <figcaption>Prices are drawn next to each item as you hover the panel.</figcaption>
+    <figcaption>Prices are drawn next to each item in the open panel.</figcaption>
   </figure>
+  <p>Want to be sure a price belongs to the right item? In <strong>Settings</strong>, turn on <strong>“Show the matched item name next to each price”</strong>. It’s off by default.</p>
 
   <h2>Uncut gems</h2>
-  <p>Uncut <strong>skill</strong>, <strong>spirit</strong> and <strong>support</strong> gems are now priced too. Because a gem’s value depends on its <strong>level</strong>, the tool matches the <em>exact</em> gem type and level shown on the item — an <code>Uncut Spirit Gem (Level 19)</code> is priced as a level-19 spirit gem, not a level-18 one.</p>
+  <p>Uncut <strong>skill</strong>, <strong>spirit</strong> and <strong>support</strong> gems are priced too. Because a gem’s value depends on its <strong>level</strong>, the tool matches the <em>exact</em> gem type and level shown on the item — an <code>Uncut Spirit Gem (Level 19)</code> is priced as a level-19 spirit gem, not a level-18 one.</p>
   <div class="note">If a gem’s type or level can’t be read cleanly for a moment (a blurry frame, or the panel still sliding into view), that row briefly shows <code>?</code> instead of a price — it fills in as soon as it gets a clean read. This is on purpose: neighbouring gem levels can differ several-fold in value, so the tool would rather show nothing than a confidently-wrong price.</div>
+  <p>Kalguuran skill rewards are not uncut gems and have no market price, so they show no price.</p>
 
   <h2>Island Rumours (Atlas overlay)</h2>
   <p>With the <strong>Island Rumour helper</strong> enabled (in <strong>Settings</strong>), the app watches the Atlas and, when you open an <em>Uncharted Waters / Island Rumours</em> panel, shows each rumour’s map, mods and rating beside it — read from a community-maintained spreadsheet.</p>
@@ -120,15 +125,15 @@
   <p>The chime fires once per ritual: it arms when the counter opens at <code>0/M</code> and rings when it reaches <code>N/M</code> full. It won’t ring again for the same ritual — only when the next one starts fresh. Prefer your own sound? In <strong>Settings</strong>, use <strong>Browse…</strong> next to <em>Chime sound</em> to pick any <code>.wav</code> or <code>.mp3</code> (there’s a <strong>Test</strong> button to preview it, and <strong>Use default</strong> to go back to the built-in chime).</p>
   <div class="note">The region is stored in fixed screen coordinates, so re-set it with <kbd>F6</kbd> if you move the game window or change resolution. <kbd>F6</kbd> is rebindable in <strong>Settings</strong>, alongside the other hotkeys.</div>
 
-  <h2>Update notifications</h2>
-  <p>When the app starts it quietly checks GitHub for a newer release. If one is available, a red <strong>“Update available”</strong> link appears at the bottom of the window — click it to open the download page. If you’re offline or already up to date, nothing happens and no link is shown.</p>
+  <h2>Updates</h2>
+  <p>The app checks GitHub for a newer release when it starts and every 30 minutes, and downloads it in the background. When it’s ready, a red <strong>“Update now”</strong> link appears at the bottom of the window: click it to install and restart. If you ignore it, the update is installed when you close the app. Your calibration and settings are kept.</p>
 
   <h2>Hotkeys</h2>
   <table>
     <tr><th>Key</th><th>Action</th></tr>
-    <tr><td><kbd>F4</kbd></td><td>Recalibrate the panel region</td></tr>
+    <tr><td><kbd>F4</kbd></td><td>Recalibrate the panel region — <strong>rebindable</strong></td></tr>
     <tr><td><kbd>F6</kbd></td><td>Set the ritual counter region (for the ritual chime) — <strong>rebindable</strong></td></tr>
-    <tr><td><kbd>F3</kbd></td><td>Toggle debug boxes (shows the scanned region + per-row boxes)</td></tr>
+    <tr><td><kbd>F3</kbd></td><td>Toggle debug boxes (shows the scanned region + per-row boxes) — <strong>rebindable</strong></td></tr>
     <tr><td><kbd>ESC</kbd></td><td>Hide the overlay (also fires when you close the panel)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + Click</td><td>Hide the overlay (the in-game “purchase” gesture)</td></tr>
   </table>
@@ -142,7 +147,7 @@
     <li><strong>Nothing shows up?</strong> Check the status line in the app window: it says whether the app is scanning, paused or waiting for calibration. Then make sure the calibrated box actually covers the list panel. <kbd>F3</kbd> shows the scanned region so you can check.</li>
     <li><strong>“Windows OCR is missing” message?</strong> The app reads the game with the text recognition built into Windows, which needs a language pack. Click <strong>OK</strong> to copy the install command, run it in PowerShell opened as administrator, then restart the app.</li>
     <li><strong>Antivirus warning?</strong> The app uses a global-hotkey library (<code>uiohook.dll</code>) so <kbd>F3</kbd>/<kbd>ESC</kbd>/<kbd>Ctrl</kbd>+Click work while the game has focus. Some AV flags this generically; it’s required for the hotkeys.</li>
-    <li><strong>Something’s broken?</strong> Double-click <code>debug.cmd</code> (see below) to run with diagnostics, then send the log.</li>
+    <li><strong>Something’s broken?</strong> Click <strong>Diagnostics</strong> at the bottom of the app window to run with extra logging, then send the logs (see below).</li>
   </ul>
 
   <h2>Report a bug</h2>
@@ -152,7 +157,7 @@
   <ol>
     <li>Click the <strong>Diagnostics</strong> link at the bottom of the app window — it restarts the app with logging on (a console window opens alongside it).</li>
     <li>Reproduce the problem (calibrate, open the panel, open the Atlas, press <kbd>F3</kbd>, etc.).</li>
-    <li>Close the app, then click <strong>Diagnostics</strong> again (now labelled <em>Open logs</em>) to open your data folder.</li>
+    <li>Click the same link again, now labelled <strong>Open logs</strong>, to open your data folder.</li>
     <li>Attach <code>activity.log</code> (when scanning started, paused and resumed), <code>scan_log.txt</code> (prices), <code>rumour_scan.txt</code> (rumours) and/or <code>ritual_scan.txt</code> (ritual chime), plus a screenshot of what you saw, to your GitHub issue.</li>
   </ol>
   <div class="note">Debug mode is the same app with extra logging — it’s safe to use normally.</div>
