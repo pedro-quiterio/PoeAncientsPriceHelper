@@ -29,6 +29,33 @@ internal sealed class ScanEngine : IDisposable
 
     public bool IsRunning => _loopTask is { IsCompleted: false };
 
+    // Why scanning is paused, or null while it is running. Written only by the scan loop; PausedForChanged
+    // fires on that thread, so UI subscribers must marshal.
+    public PauseReason? PausedFor { get; private set; }
+    public event Action? PausedForChanged;
+    internal enum PauseReason { GameNotInFront, Calibrating }
+
+    private void SetPausedFor(PauseReason? reason)
+    {
+        if (PausedFor == reason) return;
+        PausedFor = reason;
+        LogActivity(reason switch
+        {
+            PauseReason.Calibrating => "scan paused: calibrating",
+            PauseReason.GameNotInFront => $"scan paused: game not in front (in front: {GameWindow.ForegroundProcess()})",
+            _ => "scan resumed",
+        });
+        PausedForChanged?.Invoke();
+    }
+
+    // Rare state changes, always written to activity.log, so a "not working" report has a trail without
+    // needing diagnostics mode. Also goes to scan_log.txt in diagnostics mode.
+    private void LogActivity(string msg)
+    {
+        AppPaths.LogActivity(msg);
+        Log(msg);
+    }
+
     // True while the overlay is actually showing a confirmed panel. Written only by the scan loop (never
     // the hotkey hook, which just latches _dismissed); the setter starts/stops the Ctrl+click watcher on
     // each transition so it only polls while the overlay is up (#52).
@@ -69,7 +96,12 @@ internal sealed class ScanEngine : IDisposable
         IsShowing = false;
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
-        _loopTask = Task.Run(() => RunLoopAsync(_cts.Token));
+        _loopTask = Task.Run(async () =>
+        {
+            // The loop handles its own per-cycle errors, so anything arriving here ends scanning for good.
+            try { await RunLoopAsync(_cts.Token); }
+            catch (Exception ex) { AppPaths.LogActivity($"scan stopped by an error: {ex.GetType().Name}: {ex.Message}"); }
+        });
     }
 
     public void StopAndWait(TimeSpan timeout)
@@ -96,6 +128,7 @@ internal sealed class ScanEngine : IDisposable
         if (App.DebugMode)
             File.WriteAllText(_logPath, "");
 
+        AppPaths.LogActivity($"scan started: area={_config.RegionRect} prices={_prices.ItemCount} language={_config.GameLanguage}");
         Log($"START prices={_prices.ItemCount} icons={_icons.IsAvailable} region={_config.RegionRect}");
 
         var scanner = new OcrScanner(Log, App.DebugMode, _config.GameLanguage);
@@ -105,7 +138,7 @@ internal sealed class ScanEngine : IDisposable
         // Experimental scroll tracking (#68), opt-in via config. When on, the open-panel branch below runs
         // the tracking path (motion capture + background OCR + a scroll-following cache) instead of the
         // stable fixed-position MergeReads slot locking. Read once so a mid-run config toggle can't split
-        // the loop between the two paths; the user restarts scanning to switch (Settings does this).
+        // the loop between the two paths; MainWindow restarts the scanner when Settings closes.
         bool trackScroll = _config.ScrollTrackingEnabled;
         var tracking = new ScrollTrackingSession();
         Task<IReadOnlyList<OcrRow>>? pendingOcr = null;   // in-flight background OCR (tracking path only)
@@ -156,7 +189,6 @@ internal sealed class ScanEngine : IDisposable
         int noPriceStreak = 0;
         const int NoPriceCloseLimit = 3;   // ~450ms at the OCR floor before a confirmed panel is dropped
         int cycleCount = 0;
-        bool paused = false;          // true while the game isn't the foreground window (no capture/OCR)
         // Debounce for the foreground gate (#49). The game momentarily losing focus — a click on the
         // helper's own windows, a transient activation blip — must not instantly pause and hide the
         // overlay. We keep scanning until the game has been continuously not-foreground for this long;
@@ -205,17 +237,22 @@ internal sealed class ScanEngine : IDisposable
                 // alone can't tell the game being CLOSED from a transient miss while it runs, which let
                 // the overlay keep scanning over a browser with the game shut (#62). So: when the window
                 // is found, gate on foreground as before; when it isn't, pause only if no PathOfExile
-                // process exists (the game really is closed), and otherwise stay fail-open (a running
-                // game whose window we momentarily can't locate must never silently stop pricing).
-                if (_config.PauseWhenGameNotFocused
-                    && (GameWindow.TryGet(out var game) ? !game.IsForeground : !GameWindow.IsRunning()))
+                // process exists (the game really is closed) or its window is minimised, and otherwise
+                // stay fail-open (a running game whose window we momentarily can't locate must never
+                // silently stop pricing).
+                //
+                // Picking a region pauses too, at once: the picker covers and dims the screen.
+                bool calibrating = CalibrationOverlay.IsActive;
+                if (calibrating || (_config.PauseWhenGameNotFocused
+                    && (GameWindow.TryGet(out var game)
+                        ? !game.IsForeground
+                        : !GameWindow.IsRunning() || GameWindow.IsMinimized())))
                 {
                     if (notForegroundSinceMs < 0) notForegroundSinceMs = cycleStart;
-                    if (cycleStart - notForegroundSinceMs >= ForegroundGraceMs)
+                    if (calibrating || cycleStart - notForegroundSinceMs >= ForegroundGraceMs)
                     {
-                        if (!paused)
+                        if (PausedFor is null)
                         {
-                            paused = true;
                             // Reset transient detection state so the panel re-confirms cleanly on return.
                             slots.Clear(); tracking.Reset(); lastRows = [];
                             isOpen = false; confirmedOpen = false;
@@ -223,8 +260,9 @@ internal sealed class ScanEngine : IDisposable
                             lastPushedRows = []; lastPushedConfirmed = false; lastPushedReading = false;
                             IsShowing = false;
                             PriceOverlayManager.HideNow();
-                            Log($"paused (game not foreground) — {GameWindow.DescribeForeground()}");
+                            Log($"pausing — {GameWindow.DescribeForeground()}");
                         }
+                        SetPausedFor(calibrating ? PauseReason.Calibrating : PauseReason.GameNotInFront);
                         try { await Task.Delay(ClosedCycleMs, ct); } catch (OperationCanceledException) { break; }
                         continue;
                     }
@@ -234,7 +272,7 @@ internal sealed class ScanEngine : IDisposable
                 {
                     notForegroundSinceMs = -1;
                 }
-                if (paused) { paused = false; Log("resumed (game foreground)"); }
+                SetPausedFor(null);
 
                 using var bmp = _capture.CaptureRegion(_config.RegionRect);
                 var sampledPixel = detector.SampleAverage(bmp);
@@ -602,7 +640,7 @@ internal sealed class ScanEngine : IDisposable
         tracking.Reset();
         IsShowing = false;
         PriceOverlayManager.Hide();
-        Log("loop exited");
+        LogActivity("scan stopped");
     }
 
     private IReadOnlyList<PriceRow> BuildPriceRows(IReadOnlyList<OcrRow> ocrRows)
@@ -977,9 +1015,10 @@ internal sealed class ScanEngine : IDisposable
     // mirrors this inline but short-circuited — it only calls TryGet when the gate is enabled, and only
     // checks IsRunning when no window was found. windowFound=false means TryGet couldn't locate the game
     // window this cycle; when the game is genuinely closed that means "not running" ⇒ pause, but a
-    // running game whose window is momentarily missing stays fail-open (no pause).
-    internal static bool ShouldPauseForFocus(bool gateEnabled, bool windowFound, bool gameIsForeground, bool gameIsRunning)
-        => gateEnabled && (windowFound ? !gameIsForeground : !gameIsRunning);
+    // running game whose window is momentarily missing stays fail-open (no pause) unless it is minimised.
+    internal static bool ShouldPauseForFocus(bool gateEnabled, bool windowFound, bool gameIsForeground, bool gameIsRunning,
+        bool gameIsMinimized = false)
+        => gateEnabled && (windowFound ? !gameIsForeground : !gameIsRunning || gameIsMinimized);
 
     // Decide which stack multiplier to display for a row. An explicit "Nx" read this pass always
     // wins. Failing that, a row that already locked onto a stack keeps it; failing that, a stack

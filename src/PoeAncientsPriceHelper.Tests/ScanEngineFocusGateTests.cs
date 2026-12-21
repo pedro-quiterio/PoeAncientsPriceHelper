@@ -22,4 +22,11 @@ public class ScanEngineFocusGateTests
     {
         Assert.Equal(expected, ScanEngine.ShouldPauseForFocus(gateEnabled, windowFound, gameIsForeground, gameIsRunning));
     }
+
+    [Theory]
+    [InlineData(true, true)]     // minimised: the window lookup finds nothing, but the game is clearly not in front
+    [InlineData(false, false)]   // gate disabled: still never pauses
+    public void ShouldPauseForFocus_WhenTheGameIsMinimized(bool gateEnabled, bool expected) =>
+        Assert.Equal(expected, ScanEngine.ShouldPauseForFocus(gateEnabled, windowFound: false,
+            gameIsForeground: false, gameIsRunning: true, gameIsMinimized: true));
 }

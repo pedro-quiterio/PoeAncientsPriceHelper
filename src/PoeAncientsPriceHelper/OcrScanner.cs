@@ -100,8 +100,19 @@ internal sealed class OcrScanner
     // ("Сфера хаоса" → "@epa xaoca"), a guaranteed MISS (#41). Selecting the recognizer that matches
     // the game language fixes it; if that recognizer isn't installed we fall back to the profile/English
     // engine and log the genuine "install the OCR pack" case with the recognizers that ARE available.
-    private static OcrEngine CreateEngine(string? gameLanguage, Action<string>? log)
+    private static OcrEngine CreateEngine(string? gameLanguage, Action<string>? log) =>
+        TryCreateEngine(gameLanguage, log)
+        ?? throw new InvalidOperationException("Windows OCR is not available. Install an English OCR language pack in Windows language settings.");
+
+    // False when Windows has no recognizer the app can use for this game language (#72, #75). Callers
+    // check this before constructing a scanner, because the constructor throws in that case.
+    public static bool IsAvailable(string? gameLanguage = null) => TryCreateEngine(gameLanguage, null) is not null;
+
+    private static OcrEngine? TryCreateEngine(string? gameLanguage, Action<string>? log)
     {
+        // Test seam: behave as if no OCR pack were installed. Never set in production.
+        if (Environment.GetEnvironmentVariable("POEPRICE_TEST_NO_OCR") == "1") return null;
+
         var tag = OcrLanguageTag(gameLanguage);
         if (tag is not null)
         {
@@ -125,10 +136,19 @@ internal sealed class OcrScanner
             }
         }
 
-        var engine = OcrEngine.TryCreateFromUserProfileLanguages()
-            ?? OcrEngine.TryCreateFromLanguage(new Language("en-US"))
-            ?? throw new InvalidOperationException("Windows OCR is not available. Install an English OCR language pack in Windows language settings.");
-        if (tag is not null)
+        OcrEngine? engine;
+        try
+        {
+            engine = OcrEngine.TryCreateFromUserProfileLanguages()
+                ?? OcrEngine.TryCreateFromLanguage(new Language("en-US"));
+        }
+        catch (Exception ex)
+        {
+            // Windows editions without the OCR component can throw here instead of returning null.
+            log?.Invoke($"Windows OCR is unavailable: {ex.Message}");
+            return null;
+        }
+        if (engine is not null && tag is not null)
             log?.Invoke($"OCR using recognizer '{engine.RecognizerLanguage.LanguageTag}' (profile default)");
         return engine;
     }

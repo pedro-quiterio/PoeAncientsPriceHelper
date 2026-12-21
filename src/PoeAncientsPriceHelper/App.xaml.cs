@@ -41,11 +41,10 @@ public partial class App : System.Windows.Application
     // Held as one immutable record behind a single volatile reference so the hook thread always reads a
     // consistent set (a Chord is a two-field struct — it can't be `volatile` and a plain field could tear
     // across threads). Writers are UI-thread only, so the read-modify-write in the setters can't race.
-    private sealed record HotkeyBindings(Chord StartStop, Chord Debug, Chord Calibrate, Chord RitualCalibrate);
+    private sealed record HotkeyBindings(Chord Debug, Chord Calibrate, Chord RitualCalibrate);
     private static volatile HotkeyBindings _bindings = new(
-        HotkeyBinding.DefaultStartStop, HotkeyBinding.DefaultDebug, HotkeyBinding.DefaultCalibrate,
+        HotkeyBinding.DefaultDebug, HotkeyBinding.DefaultCalibrate,
         HotkeyBinding.DefaultRitualCalibrate);
-    internal static void SetStartStopChord(Chord chord) => _bindings = _bindings with { StartStop = chord };
     internal static void SetDebugChord(Chord chord) => _bindings = _bindings with { Debug = chord };
     internal static void SetCalibrateChord(Chord chord) => _bindings = _bindings with { Calibrate = chord };
     internal static void SetRitualCalibrateChord(Chord chord) => _bindings = _bindings with { RitualCalibrate = chord };
@@ -163,7 +162,6 @@ public partial class App : System.Windows.Application
             if (chord == b.Debug) FireHotkey(chord, PriceOverlayManager.ToggleDebug);
             else if (chord == b.Calibrate) FireHotkey(chord, InvokeCalibrate);
             else if (chord == b.RitualCalibrate) FireHotkey(chord, InvokeRitualCalibrate);
-            else if (chord == b.StartStop) FireHotkey(chord, InvokeStartStopToggle);
             // Debug-only one-shot rumour read (#34 spine). F8 triggers a full-screen detect + overlay;
             // the WORLD-gated auto-detect loop (#35) supersedes this manual trigger.
             else if (DebugMode && chord == new Chord(KeyCode.VcF8)) InvokeRumourScan();
@@ -172,8 +170,8 @@ public partial class App : System.Windows.Application
     }
 
     // Swallows a duplicate of the SAME hotkey within a short window. Some keyboards / overlay utilities
-    // emit a key twice in quick succession, which on Start/Stop reads as an instant stop-then-restart
-    // (#52 follow-up — a tester's 360 Hz setup double-fired the default F5). Different hotkeys are
+    // emit a key twice in quick succession, which on a toggle reads as an instant on-then-off
+    // (#52 follow-up — seen on a tester's 360 Hz setup). Different hotkeys are
     // unaffected. Runs on the single sequential hook thread (parallelismLevel 1), so no locking needed.
     private const int HotkeyRepeatGuardMs = 400;
     private static Chord _lastFiredChord;
@@ -244,7 +242,6 @@ public partial class App : System.Windows.Application
     private static bool CollidesWithOtherAction(Chord chord, HotkeyBinding.Action target)
     {
         var b = _bindings;
-        if (target != HotkeyBinding.Action.StartStop && chord == b.StartStop) return true;
         if (target != HotkeyBinding.Action.Debug && chord == b.Debug) return true;
         if (target != HotkeyBinding.Action.Calibrate && chord == b.Calibrate) return true;
         if (target != HotkeyBinding.Action.RitualCalibrate && chord == b.RitualCalibrate) return true;
@@ -268,14 +265,19 @@ public partial class App : System.Windows.Application
         Current?.Dispatcher.BeginInvoke(() => cb(outcome, chord));
     }
 
-    private static void InvokeStartStopToggle() =>
-        Current?.Dispatcher.BeginInvoke(() => (Current.MainWindow as MainWindow)?.ToggleStartStop());
-
-    private static void InvokeCalibrate() =>
+    // Ignored while a calibration is already open: the UI thread is blocked until it closes, so the
+    // press would queue up and reopen the picker straight afterwards.
+    private static void InvokeCalibrate()
+    {
+        if (CalibrationOverlay.IsActive) return;
         Current?.Dispatcher.BeginInvoke(() => (Current.MainWindow as MainWindow)?.RunCalibration());
+    }
 
-    private static void InvokeRitualCalibrate() =>
+    private static void InvokeRitualCalibrate()
+    {
+        if (CalibrationOverlay.IsActive) return;
         Current?.Dispatcher.BeginInvoke(() => (Current.MainWindow as MainWindow)?.RunRitualCalibration());
+    }
 
     private static void InvokeRumourScan() =>
         Current?.Dispatcher.BeginInvoke(() => (Current.MainWindow as MainWindow)?.RunRumourScanOnce());

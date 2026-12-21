@@ -101,6 +101,40 @@ internal static class GameWindow
         return false;
     }
 
+    // True when the game's main window is minimised and nothing of the game's (or ours) is in front.
+    // TryGet skips minimised windows, so to it this looks like a transient lookup miss, which would keep
+    // the scan running over whatever the user switched to. Errors read as "not minimised" (fail-open).
+    public static bool IsMinimized()
+    {
+        try
+        {
+            foreach (var p in Process.GetProcesses())
+            {
+                try
+                {
+                    if (!p.ProcessName.StartsWith(ProcessPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    var h = p.MainWindowHandle;
+                    if (h != IntPtr.Zero && IsIconic(h) && !IsGameForeground(h)) return true;
+                }
+                catch { /* access denied on a foreign process — skip it */ }
+                finally { p.Dispose(); }
+            }
+        }
+        catch { /* GetProcesses can throw under heavy churn — stay fail-open */ }
+        return false;
+    }
+
+    // Just the process name in front, for the always-on activity log. Unlike DescribeForeground it leaves
+    // out the window title, which can hold private text (a mail subject, a document name).
+    public static string ForegroundProcess()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return "nothing";
+        GetWindowThreadProcessId(fg, out uint pid);
+        try { using var p = Process.GetProcessById((int)pid); return p.ProcessName; }
+        catch { return "unknown"; }
+    }
+
     // A visible, non-minimised top-level window belonging to a PathOfExile* process.
     private static (IntPtr Handle, string Source)? FindByProcess()
     {

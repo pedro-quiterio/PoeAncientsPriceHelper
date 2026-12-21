@@ -6,6 +6,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.18.0] — 2026-12-21
+
+### Changed
+
+- **Scanning is always on.** The Start/Stop button and its key (F5 by default) are gone, so the app no longer
+  clashes with other tools that use F5. Once a region is calibrated it scans by itself, pauses while Path
+  of Exile isn't in front, and resumes when you return. The main window shows which of these it is doing.
+- **Scanning pauses while you calibrate** and picks up the new area as soon as you finish.
+- **"Auto-start scanning and minimize to tray" is now "Minimize to tray on launch".**
+
+### Added
+
+- **`activity.log`** in `%LocalAppData%\PoeAncientsPriceHelper` records when scanning starts, pauses and
+  resumes, and why. Attach it if you report that prices stopped showing.
+
+### Fixed
+
+- **Prices drawn next to the old area after recalibrating** while the app was scanning.
+- **Scanning kept going with the game minimized.** It now pauses, the same as when you tab away.
+- **Crash at launch when Windows has no OCR language pack** (#72, #75). The app now opens normally and
+  shows how to install the missing pack, with a command it can copy for you. A Russian client with only
+  the Russian pack installed no longer crashes either.
+
 ## [3.17.0] — 2026-12-20
 
 ### Added

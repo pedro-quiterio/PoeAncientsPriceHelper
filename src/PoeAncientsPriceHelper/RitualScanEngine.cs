@@ -73,7 +73,8 @@ internal sealed class RitualScanEngine : IDisposable
 
                 // Foreground gate (fail-open, like the rumour loop): pause OCR while the game is
                 // alt-tabbed. Leave the arming state untouched so returning mid-ritual doesn't re-arm.
-                if (GameWindow.TryGet(out var game) && !game.IsForeground)
+                // Same while a region is being picked: the picker dims the counter and covers it.
+                if (CalibrationOverlay.IsActive || (GameWindow.TryGet(out var game) && !game.IsForeground))
                 {
                     await DelayAsync(ct);
                     continue;

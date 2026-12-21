@@ -21,13 +21,11 @@ internal static class HotkeyBinding
     // The three rebindable actions. Used to tell capture which binding it's replacing so it can reject
     // a chord already taken by one of the *other two* (a collision check that lives in App, where the
     // current bindings are held).
-    public enum Action { StartStop, Debug, Calibrate, RitualCalibrate }
+    public enum Action { Debug, Calibrate, RitualCalibrate }
 
-    public static readonly Chord DefaultStartStop = new(KeyCode.VcF5);
     public static readonly Chord DefaultDebug = new(KeyCode.VcF3);
     public static readonly Chord DefaultCalibrate = new(KeyCode.VcF4);
     public static readonly Chord DefaultRitualCalibrate = new(KeyCode.VcF6);
-    public static readonly Chord Default = DefaultStartStop;
 
     // Keys hard-wired to fixed gestures that mirror in-game actions (Esc closes the panel, L/R-Ctrl is
     // the buy modifier). These can never be the *final* key of a rebindable chord — a single press would
@@ -67,12 +65,13 @@ internal static class HotkeyBinding
 
     // Parse a stored chord. Tokens are "+"-separated: leading tokens are modifiers (Ctrl/Shift/Alt/Meta,
     // case-insensitive), the last is the key. The key accepts both the stored "VcQ" form and a bare "Q"
-    // (we prefix "Vc"). A modifier-only string, an unknown token, or anything unparseable ⇒ the default.
-    public static Chord ParseChord(string? stored)
+    // (we prefix "Vc"). A modifier-only string, an unknown token, or anything unparseable ⇒ the
+    // caller's fallback (normally that action's default key).
+    public static Chord ParseChord(string? stored, Chord fallback = default)
     {
-        if (string.IsNullOrWhiteSpace(stored)) return Default;
+        if (string.IsNullOrWhiteSpace(stored)) return fallback;
         var tokens = stored.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (tokens.Length == 0) return Default;
+        if (tokens.Length == 0) return fallback;
 
         var mods = Modifiers.None;
         for (int i = 0; i < tokens.Length - 1; i++)
@@ -83,11 +82,11 @@ internal static class HotkeyBinding
                 case "shift": mods |= Modifiers.Shift; break;
                 case "alt": mods |= Modifiers.Alt; break;
                 case "meta" or "win" or "super": mods |= Modifiers.Meta; break;
-                default: return Default;   // unknown modifier token ⇒ reject the whole binding
+                default: return fallback;   // unknown modifier token ⇒ reject the whole binding
             }
         }
 
-        if (!TryParseKey(tokens[^1], out var key) || IsModifierKey(key)) return Default;
+        if (!TryParseKey(tokens[^1], out var key) || IsModifierKey(key)) return fallback;
         return new Chord(key, mods);
     }
 

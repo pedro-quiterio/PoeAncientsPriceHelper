@@ -15,16 +15,19 @@ public class ConfigStoreTests
         Assert.Equal("Conquerors of Wraeclast", cfg.LeagueName);
         Assert.Equal(8, cfg.OverlayXOffset);
         Assert.Equal("custom_prices.json", cfg.CustomPricesPath);
-        Assert.Equal("VcF5", cfg.StartStopHotkey);
+        Assert.Equal("VcF4", cfg.CalibrateHotkey);
         Assert.False(cfg.IsCalibrated);
     }
 
     [Fact]
-    public void StartStopHotkey_RoundTrips()
+    public void Load_IgnoresTheRemovedStartStopKey_AndKeepsTheRest()
     {
         using var dir = new TempDir();
-        SaveTo(dir.Path, new AppConfig { StartStopHotkey = "VcF7" });
-        Assert.Equal("VcF7", LoadFrom(dir.Path).StartStopHotkey);
+        File.WriteAllText(System.IO.Path.Combine(dir.Path, "config.json"),
+            """{ "StartStopHotkey": "VcF5", "CalibrateHotkey": "VcF7", "RegionWidth": 300, "RegionHeight": 400 }""");
+        var cfg = LoadFrom(dir.Path);
+        Assert.Equal("VcF7", cfg.CalibrateHotkey);
+        Assert.True(cfg.IsCalibrated);
     }
 
     [Fact]

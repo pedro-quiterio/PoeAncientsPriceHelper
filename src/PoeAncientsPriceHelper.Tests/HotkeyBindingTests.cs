@@ -24,7 +24,7 @@ public class HotkeyBindingTests
     [InlineData("Hyper+VcQ")]       // unknown modifier token
     public void ParseChord_Invalid_FallsBackToDefault(string? stored)
     {
-        Assert.Equal(HotkeyBinding.Default, HotkeyBinding.ParseChord(stored));
+        Assert.Equal(HotkeyBinding.DefaultCalibrate, HotkeyBinding.ParseChord(stored, HotkeyBinding.DefaultCalibrate));
     }
 
     [Theory]

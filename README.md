@@ -28,18 +28,18 @@ stack is worth.
   counter (`N/M`, e.g. `4/4`) and plays a one-time chime the moment it fills, so you know a ritual is
   ready without watching the number. Set the region with `F6`, and pick your own `.wav`/`.mp3` in
   **Settings** if you'd rather use a custom sound. On by default.
-- **Hotkeys:** `F5` start/stop · `F4` recalibrate · `F6` set ritual region · `F3` debug boxes · `Esc` / `Ctrl+Click` hide.
-- **Minimize to tray** — scanning keeps running in the background.
+- **Hotkeys:** `F4` recalibrate · `F6` set ritual region · `F3` debug boxes · `Esc` / `Ctrl+Click` hide.
+- **Always on** — once calibrated, scanning runs by itself. There is nothing to start or stop, in the
+  window or in the tray.
 - **🎨 Theme switcher** — 5 dark themes (Toxic, Midnight, Obsidian, Abyss, Ember). Defaults to
-  **Toxic** — its dark green gradient complements the green Start button while keeping the same
-  low-light feel.
+  **Toxic**, a dark green gradient with a low-light feel.
 - **🗺️ Island Rumour helper (experimental)** — optionally watches the Atlas and shows each rumour's
   map / mods / rating (from a community spreadsheet) next to the *Uncharted Waters / Island Rumours*
   panel. It finds the Atlas by the **WORLD** label automatically; on windowed / custom-resolution
   setups where that can't be read, turn off auto-detect in **Settings** and drag a box over the WORLD
   label yourself.
-- **Pauses when you tab away** — scanning stops while the game isn't the active window and resumes
-  when you return, so it isn't wasting cycles in the background. If it ever misbehaves on an unusual
+- **Pauses when you tab away** — scanning stops while the game isn't the active window (or is minimized or
+  closed) and resumes when you return, so it isn't wasting cycles in the background. If it ever misbehaves on an unusual
   focus setup, you can turn this off in **Settings → “Only scan while Path of Exile is the active
   window”** to keep pricing running regardless of what's in front.
 
@@ -74,6 +74,23 @@ The app updates itself straight from this repo's GitHub Releases — there's no 
 Updating is powered by [Velopack](https://velopack.io/) (see [Acknowledgements](#acknowledgements)).
 
 ## Troubleshooting
+
+### Prices stopped showing
+
+The main window says what the app is doing: scanning, paused until Path of Exile is in front, or waiting
+for calibration. Every start, pause and resume is also written to `activity.log` in
+`%LocalAppData%\PoeAncientsPriceHelper`. Please attach that file if you report a problem.
+
+### "Windows OCR is missing" when the app opens
+
+The app reads the game with the text recognition (OCR) built into Windows, which needs a language pack.
+Open **PowerShell as Administrator**, run this, then restart the app:
+
+```powershell
+Add-WindowsCapability -Online -Name "Language.OCR~~~en-US~0.0.1.0"
+```
+
+If you play in another language, use the command the app shows you instead.
 
 ### Prices won't load / poe.ninja fetches keep failing
 

@@ -107,9 +107,9 @@ internal sealed class RumourScanEngine : IDisposable
                 // panel anywhere on the monitor, #45), and pause entirely while the game isn't in front.
                 // Fail-open — no game window found ⇒ monitor-relative gate and keep scanning, as before.
                 bool poeFound = GameWindow.TryGet(out var game);
-                if (poeFound && !game.IsForeground)
+                if (CalibrationOverlay.IsActive || (poeFound && !game.IsForeground))
                 {
-                    // Alt-tabbed / minimised: drop the overlay and idle until the game is back in front.
+                    // Alt-tabbed, or a region is being picked: drop the overlay and idle until the game is back in front.
                     HideOverlay();
                     onMap = false;
                     missStreak = 0;

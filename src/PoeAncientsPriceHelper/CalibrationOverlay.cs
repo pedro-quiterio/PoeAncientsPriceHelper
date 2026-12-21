@@ -66,7 +66,7 @@ internal sealed class CalibrationOverlay : Form
     // simply SetForegroundWindow — Windows' foreground lock just flashes the taskbar — so without this
     // the overlay opens BEHIND the game, the user can never press ENTER/ESC to close it, and
     // RunOnStaThread's thread.Join() blocks the WPF UI thread forever → the whole app freezes and has
-    // to be killed from Task Manager. (The Start/Stop *button* path doesn't hit this because the WPF
+    // to be killed from Task Manager. (The Calibrate *button* path doesn't hit this because the WPF
     // window already owns the foreground when it's clicked, which is why the button "works".)
     //
     // Attaching our input queue to the current foreground thread lifts the foreground lock just long
@@ -170,7 +170,19 @@ internal sealed class CalibrationOverlay : Form
         }
     }
 
+    // True while any region picker is open (price panel, ritual counter, WORLD label). All scan loops pause
+    // on it: the picker covers and dims the whole desktop, so whatever they read would be wrong.
+    private static volatile bool _isActive;
+    public static bool IsActive => _isActive;
+
     public static Rectangle? RunOnStaThread(string? instruction = null)
+    {
+        _isActive = true;
+        try { return PickRegion(instruction); }
+        finally { _isActive = false; }
+    }
+
+    private static Rectangle? PickRegion(string? instruction)
     {
         Rectangle? result = null;
         var thread = new Thread(() =>

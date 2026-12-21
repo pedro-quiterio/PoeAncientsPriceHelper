@@ -35,10 +35,9 @@ public partial class SettingsWindow : Window
     {
         _loading = true;
 
-        HotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.StartStopHotkey));
-        DebugHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.DebugHotkey));
-        CalibrateHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.CalibrateHotkey));
-        RitualHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.RitualCalibrateHotkey));
+        DebugHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.DebugHotkey, HotkeyBinding.DefaultDebug));
+        CalibrateHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.CalibrateHotkey, HotkeyBinding.DefaultCalibrate));
+        RitualHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.RitualCalibrateHotkey, HotkeyBinding.DefaultRitualCalibrate));
 
         ThemeBox.ItemsSource = ThemePresets.Names;
         ThemeBox.SelectedItem = ThemePresets.Resolve(_config.Theme);
@@ -136,14 +135,14 @@ public partial class SettingsWindow : Window
     {
         if (_loading || CaptureBox.SelectedItem is not ComboBoxItem { Tag: string value }) return;
         _config.CaptureBackend = value;
-        ConfigStore.Save(_config);   // read by the engine the next time it starts
+        ConfigStore.Save(_config);   // MainWindow restarts the scanner with it when Settings closes
     }
 
     private void LanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || LanguageBox.SelectedItem is not ComboBoxItem { Tag: string code }) return;
         _config.GameLanguage = code;
-        ConfigStore.Save(_config);   // the engine reads this to build its translator the next time it starts
+        ConfigStore.Save(_config);   // MainWindow restarts the scanner with it when Settings closes
     }
 
     private void AutoStartBox_Changed(object sender, RoutedEventArgs e)
@@ -339,9 +338,6 @@ public partial class SettingsWindow : Window
     private Button? _rebindButton;
     private TextBlock? _rebindLabel;
 
-    private void RebindButton_Click(object sender, RoutedEventArgs e) =>
-        BeginRebind(HotkeyBinding.Action.StartStop, RebindButton, HotkeyLabel);
-
     private void RebindDebugButton_Click(object sender, RoutedEventArgs e) =>
         BeginRebind(HotkeyBinding.Action.Debug, RebindDebugButton, DebugHotkeyLabel);
 
@@ -368,10 +364,6 @@ public partial class SettingsWindow : Window
             case App.CaptureOutcome.Captured:
                 switch (_rebindAction)
                 {
-                    case HotkeyBinding.Action.StartStop:
-                        _config.StartStopHotkey = HotkeyBinding.ToStorage(chord);
-                        App.SetStartStopChord(chord);
-                        break;
                     case HotkeyBinding.Action.Debug:
                         _config.DebugHotkey = HotkeyBinding.ToStorage(chord);
                         App.SetDebugChord(chord);
@@ -409,7 +401,6 @@ public partial class SettingsWindow : Window
 
     private void SetRebindButtonsEnabled(bool enabled)
     {
-        RebindButton.IsEnabled = enabled;
         RebindDebugButton.IsEnabled = enabled;
         RebindCalibrateButton.IsEnabled = enabled;
         RebindRitualButton.IsEnabled = enabled;

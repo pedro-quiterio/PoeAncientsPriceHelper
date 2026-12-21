@@ -29,6 +29,27 @@ internal static class AppPaths
         catch { /* logging must never throw */ }
     }
 
+    private const long MaxActivityLogBytes = 256 * 1024;
+    private static readonly object ActivityGate = new();
+
+    // Always-on trail of when scanning started, paused and resumed, so "it stopped working" reports can be
+    // understood without diagnostics mode. A line per state change, never per scan. Capped: when full, the
+    // file is kept as activity.old.log and a fresh file starts. dir is overridable for tests.
+    public static void LogActivity(string message, string? dir = null)
+    {
+        lock (ActivityGate)
+        {
+            try
+            {
+                var path = Path.Combine(dir ?? DataDir, "activity.log");
+                if (new FileInfo(path) is { Exists: true, Length: > MaxActivityLogBytes })
+                    File.Move(path, Path.Combine(dir ?? DataDir, "activity.old.log"), overwrite: true);
+                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}  {message}{Environment.NewLine}");
+            }
+            catch { /* logging must never throw */ }
+        }
+    }
+
     // Records a fatal exception to crash.log and returns the path so the caller can point the user at
     // it. Until #27, a launch-time crash left no trace at all: the app is a WinExe (nothing prints to
     // a console) and the --debug console isn't attached until partway through App.OnStartup — past the

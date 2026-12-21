@@ -79,15 +79,6 @@
         <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
                    Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Start/Stop key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-            <TextBlock x:Name="HotkeyLabel" Text="F5" VerticalAlignment="Center"
-                       FontFamily="Consolas" FontSize="12" MinWidth="46"/>
-            <Button x:Name="RebindButton" Content="Rebind" Style="{StaticResource FlatButton}"
-                    Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
-                    FontSize="11" Padding="10,2" Click="RebindButton_Click"/>
-        </StackPanel>
-
         <TextBlock Grid.Row="2" Grid.Column="0" Text="Debug overlay key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="DebugHotkeyLabel" Text="F3" VerticalAlignment="Center"
@@ -123,7 +114,7 @@
         <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="CaptureBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="CaptureBox_SelectionChanged"/>
-            <TextBlock Text="(applies on next start)" Foreground="#666" FontSize="10" Margin="0,2,0,0"/>
+            <TextBlock Text="(applies when Settings closes)" Foreground="#666" FontSize="10" Margin="0,2,0,0"/>
         </StackPanel>
 
         <TextBlock Grid.Row="7" Grid.Column="0" Text="Game language:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
@@ -136,10 +127,10 @@
 
         <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" x:Name="AutoStartBox"
                   Margin="0,12,0,0" Foreground="#CCC" FontSize="12"
-                  Content="Auto-start scanning and minimize to tray on launch"
+                  Content="Minimize to tray on launch"
                   Checked="AutoStartBox_Changed" Unchecked="AutoStartBox_Changed"/>
         <TextBlock Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Top"
-                   Text="Only applies once a region is calibrated. Just open the app and it starts in the tray."
+                   Text="Only applies once a region is calibrated. Scanning always runs by itself, in the window or in the tray."
                    Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
         <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
@@ -157,7 +148,7 @@
                       Content="Follow the panel while scrolling (experimental)"
                       Checked="ScrollTrackingBox_Changed" Unchecked="ScrollTrackingBox_Changed"/>
             <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
-                       Text="Off by default. Keeps prices attached to their rows as the reward list scrolls, and remembers off-screen rows. Reshapes the scanner (higher capture rate), so it is experimental. Applies on the next Start."/>
+                       Text="Off by default. Keeps prices attached to their rows as the reward list scrolls, and remembers off-screen rows. Reshapes the scanner (higher capture rate), so it is experimental. Applies when Settings closes."/>
         </StackPanel>
 
         <StackPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
