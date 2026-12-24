@@ -130,11 +130,27 @@
                   Content="Minimize to tray on launch"
                   Checked="AutoStartBox_Changed" Unchecked="AutoStartBox_Changed"/>
         <TextBlock Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Top"
-                   Text="Only applies once a region is calibrated. Scanning always runs by itself, in the window or in the tray."
+                   Text="Only applies once a region is calibrated. Scanning keeps running in the tray."
                    Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
         <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
-            <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12"
+            <CheckBox x:Name="AutoScanBox" Foreground="#CCC" FontSize="12"
+                      Content="Start scanning automatically"
+                      Checked="AutoScanBox_Changed" Unchecked="AutoScanBox_Changed"/>
+            <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="On by default. Turn off to start and stop price scanning yourself, with a Start/Stop button in the main window, the tray menu or a key you choose. The app then opens stopped."/>
+            <StackPanel x:Name="StartStopKeyRow" Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock Text="Start/Stop key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock x:Name="StartStopHotkeyLabel" Text="None" VerticalAlignment="Center" Margin="0,0,10,0"
+                           FontFamily="Consolas" FontSize="12" MinWidth="46"/>
+                <Button x:Name="RebindStartStopButton" Content="Rebind" Style="{StaticResource FlatButton}"
+                        Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
+                        FontSize="11" Padding="10,2" Click="RebindStartStopButton_Click"/>
+                <Button x:Name="ClearStartStopButton" Content="Clear" Style="{StaticResource FlatButton}"
+                        Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444" Margin="6,0,0,0"
+                        FontSize="11" Padding="10,2" Click="ClearStartStopButton_Click"/>
+            </StackPanel>
+            <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
                       Content="Only scan while Path of Exile is the active window"
                       Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
             <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"

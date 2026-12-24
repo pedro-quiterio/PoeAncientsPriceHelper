@@ -62,6 +62,8 @@ public partial class SettingsWindow : Window
             ?? langItems[0];
 
         AutoStartBox.IsChecked = _config.AutoStart;
+        AutoScanBox.IsChecked = _config.AutoScan;
+        UpdateStartStopKeyUi();
         PauseWhenUnfocusedBox.IsChecked = _config.PauseWhenGameNotFocused;
         ShowItemNamesBox.IsChecked = _config.ShowItemNames;
         ScrollTrackingBox.IsChecked = _config.ScrollTrackingEnabled;
@@ -150,6 +152,32 @@ public partial class SettingsWindow : Window
         if (_loading) return;
         _config.AutoStart = AutoStartBox.IsChecked == true;
         ConfigStore.Save(_config);
+    }
+
+    // Automatic or manual scanning (#78). MainWindow applies the change when Settings closes.
+    private void AutoScanBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _config.AutoScan = AutoScanBox.IsChecked == true;
+        ConfigStore.Save(_config);
+        UpdateStartStopKeyUi();
+    }
+
+    // The Start/Stop key only means something in manual mode, so its row is hidden otherwise.
+    private void UpdateStartStopKeyUi()
+    {
+        StartStopKeyRow.Visibility = _config.AutoScan ? Visibility.Collapsed : Visibility.Visible;
+        var chord = HotkeyBinding.ParseOptionalChord(_config.StartStopKey);
+        StartStopHotkeyLabel.Text = chord is { } c ? HotkeyBinding.Display(c) : "None";
+        ClearStartStopButton.Visibility = chord is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ClearStartStopButton_Click(object sender, RoutedEventArgs e)
+    {
+        _config.StartStopKey = "";
+        App.SetStartStopChord(null);
+        ConfigStore.Save(_config);
+        UpdateStartStopKeyUi();
     }
 
     // Foreground gate (#49). The scan loop reads _config live each tick, so toggling this pauses or
@@ -347,6 +375,9 @@ public partial class SettingsWindow : Window
     private void RebindRitualButton_Click(object sender, RoutedEventArgs e) =>
         BeginRebind(HotkeyBinding.Action.RitualCalibrate, RebindRitualButton, RitualHotkeyLabel);
 
+    private void RebindStartStopButton_Click(object sender, RoutedEventArgs e) =>
+        BeginRebind(HotkeyBinding.Action.StartStop, RebindStartStopButton, StartStopHotkeyLabel);
+
     private void BeginRebind(HotkeyBinding.Action action, Button button, TextBlock label)
     {
         _rebindAction = action;
@@ -376,6 +407,11 @@ public partial class SettingsWindow : Window
                         _config.RitualCalibrateHotkey = HotkeyBinding.ToStorage(chord);
                         App.SetRitualCalibrateChord(chord);
                         break;
+                    case HotkeyBinding.Action.StartStop:
+                        _config.StartStopKey = HotkeyBinding.ToStorage(chord);
+                        App.SetStartStopChord(chord);
+                        UpdateStartStopKeyUi();
+                        break;
                 }
                 ConfigStore.Save(_config);
                 if (_rebindLabel is not null) _rebindLabel.Text = HotkeyBinding.Display(chord);
@@ -404,5 +440,8 @@ public partial class SettingsWindow : Window
         RebindDebugButton.IsEnabled = enabled;
         RebindCalibrateButton.IsEnabled = enabled;
         RebindRitualButton.IsEnabled = enabled;
+        RebindStartStopButton.IsEnabled = enabled;
+        ClearStartStopButton.IsEnabled = enabled;
+        AutoScanBox.IsEnabled = enabled;   // unticking it would hide the row that is listening
     }
 }

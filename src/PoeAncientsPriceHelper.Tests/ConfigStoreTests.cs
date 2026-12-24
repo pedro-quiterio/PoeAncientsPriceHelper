@@ -28,6 +28,21 @@ public class ConfigStoreTests
         var cfg = LoadFrom(dir.Path);
         Assert.Equal("VcF7", cfg.CalibrateHotkey);
         Assert.True(cfg.IsCalibrated);
+        Assert.Equal("", cfg.StartStopKey);   // the old F5 default must not come back
+    }
+
+    [Fact]
+    public void AutoScan_DefaultsOnWithNoKey_AndRoundTrips()
+    {
+        using var dir = new TempDir();
+        File.WriteAllText(System.IO.Path.Combine(dir.Path, "config.json"), """{ "RegionWidth": 300 }""");
+        var cfg = LoadFrom(dir.Path);
+        Assert.True(cfg.AutoScan);
+        Assert.Equal("", cfg.StartStopKey);
+        SaveTo(dir.Path, new AppConfig { AutoScan = false, StartStopKey = "Ctrl+VcF9" });
+        cfg = LoadFrom(dir.Path);
+        Assert.False(cfg.AutoScan);
+        Assert.Equal("Ctrl+VcF9", cfg.StartStopKey);
     }
 
     [Fact]

@@ -82,12 +82,13 @@
   </figure>
 
   <h2>Step 2 — See prices</h2>
-  <p>Just open a list panel in game. Once calibrated, the app always scans by itself, so there is nothing to start or stop. It pauses while Path of Exile isn’t in front and resumes when you return. Prices appear to the right of each row. For stacks, the line shows the <strong>total</strong> followed by the per-item price, e.g. <code>2 (0.5 each)</code>.</p>
+  <p>Just open a list panel in game. Once calibrated, the app scans by itself, so there is nothing to start or stop. It pauses while Path of Exile isn’t in front and resumes when you return. Prices appear to the right of each row. For stacks, the line shows the <strong>total</strong> followed by the per-item price, e.g. <code>2 (0.5 each)</code>.</p>
   <figure>
     <img src="pricing.png" alt="The overlay showing prices next to each item in the list">
     <figcaption>Prices are drawn next to each item in the open panel.</figcaption>
   </figure>
   <p>Want to be sure a price belongs to the right item? In <strong>Settings</strong>, turn on <strong>“Show the matched item name next to each price”</strong>. It’s off by default.</p>
+  <p><strong>Prices showing when you don’t want them?</strong> The app can’t tell the reward list from other item names in the same area, such as loot on the ground. To control it yourself, open <strong>Settings</strong> and turn off <strong>“Start scanning automatically”</strong>. You get a <strong>Start/Stop</strong> button in the app window and the tray menu, and you can choose a key for it. The app then opens stopped, so press <strong>Start</strong> when you want prices.</p>
 
   <h2>Uncut gems</h2>
   <p>Uncut <strong>skill</strong>, <strong>spirit</strong> and <strong>support</strong> gems are priced too. Because a gem’s value depends on its <strong>level</strong>, the tool matches the <em>exact</em> gem type and level shown on the item — an <code>Uncut Spirit Gem (Level 19)</code> is priced as a level-19 spirit gem, not a level-18 one.</p>
@@ -134,6 +135,7 @@
     <tr><td><kbd>F4</kbd></td><td>Recalibrate the panel region — <strong>rebindable</strong></td></tr>
     <tr><td><kbd>F6</kbd></td><td>Set the ritual counter region (for the ritual chime) — <strong>rebindable</strong></td></tr>
     <tr><td><kbd>F3</kbd></td><td>Toggle debug boxes (shows the scanned region + per-row boxes) — <strong>rebindable</strong></td></tr>
+    <tr><td>None set</td><td>Start / stop scanning, only when “Start scanning automatically” is off — <strong>rebindable</strong></td></tr>
     <tr><td><kbd>ESC</kbd></td><td>Hide the overlay (also fires when you close the panel)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + Click</td><td>Hide the overlay (the in-game “purchase” gesture)</td></tr>
   </table>
@@ -144,7 +146,7 @@
   <ul>
     <li><strong>Prices look slightly off?</strong> Market prices come from <a href="https://poe.ninja/poe2">poe.ninja</a>. The app fetches them when it starts (and when you switch league), then <strong>auto-refreshes every 30 minutes</strong> in the background. The on-screen overlay itself updates live (a few times per second) as you open panels — so what you see reflects the latest 30-minute fetch.</li>
     <li><strong>Overlay misaligned?</strong> Press <kbd>F4</kbd> and recalibrate — this usually happens after a resolution or UI-scale change.</li>
-    <li><strong>Nothing shows up?</strong> Check the status line in the app window: it says whether the app is scanning, paused or waiting for calibration. Then make sure the calibrated box actually covers the list panel. <kbd>F3</kbd> shows the scanned region so you can check.</li>
+    <li><strong>Nothing shows up?</strong> Check the status line in the app window: it says whether the app is scanning, paused, stopped or waiting for calibration. Then make sure the calibrated box actually covers the list panel. <kbd>F3</kbd> shows the scanned region so you can check.</li>
     <li><strong>“Windows OCR is missing” message?</strong> The app reads the game with the text recognition built into Windows, which needs a language pack. Click <strong>OK</strong> to copy the install command, run it in PowerShell opened as administrator, then restart the app.</li>
     <li><strong>Antivirus warning?</strong> The app uses a global-hotkey library (<code>uiohook.dll</code>) so <kbd>F3</kbd>/<kbd>ESC</kbd>/<kbd>Ctrl</kbd>+Click work while the game has focus. Some AV flags this generically; it’s required for the hotkeys.</li>
     <li><strong>Something’s broken?</strong> Click <strong>Diagnostics</strong> at the bottom of the app window to run with extra logging, then send the logs (see below).</li>

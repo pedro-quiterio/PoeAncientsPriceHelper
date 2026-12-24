@@ -88,10 +88,15 @@
                    Text="Idle — prices not loaded"
                    Foreground="#666" FontSize="11" Margin="0,10,0,0"/>
 
-        <!-- Scanning always runs once a region is calibrated; this line says what it is doing. -->
-        <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2"
-                   x:Name="ScanStatusLabel" TextWrapping="Wrap"
-                   Foreground="#999" FontSize="12" Margin="0,10,0,0"/>
+        <!-- Start/Stop only shows when automatic scanning is turned off in Settings. The line below it
+             says what the scanner is doing. -->
+        <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2">
+            <Button x:Name="StartStopButton" Style="{StaticResource FlatButton}"
+                    Content="Start" Visibility="Collapsed" Margin="0,10,0,0"
+                    Click="StartStopButton_Click"/>
+            <TextBlock x:Name="ScanStatusLabel" TextWrapping="Wrap"
+                       Foreground="#999" FontSize="12" Margin="0,10,0,0"/>
+        </StackPanel>
 
         <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2"
                     HorizontalAlignment="Left" VerticalAlignment="Bottom"

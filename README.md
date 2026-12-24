@@ -32,8 +32,9 @@ stack is worth.
   ready without watching the number. Set the region with `F6`, and pick your own `.wav`/`.mp3` in
   **Settings** if you'd rather use a custom sound. On by default.
 - **Hotkeys:** `F4` recalibrate · `F6` set ritual region · `F3` debug boxes · `Esc` / `Ctrl+Click` hide.
-- **Always on** — once calibrated, scanning runs by itself. There is nothing to start or stop, in the
-  window or in the tray.
+- **Starts by itself** — once calibrated, scanning runs without you doing anything. Prefer to control it?
+  Turn off **Settings → “Start scanning automatically”** to get a Start/Stop button in the window and the
+  tray menu, plus a key you can choose (none by default). The app then opens stopped.
 - **🎨 Theme switcher** — 5 dark themes (Toxic, Midnight, Obsidian, Abyss, Ember). Defaults to
   **Toxic**, a dark green gradient with a low-light feel.
 - **🗺️ Island Rumour helper (experimental)** — optionally watches the Atlas and shows each rumour's
@@ -81,8 +82,8 @@ Updating is powered by [Velopack](https://velopack.io/) (see [Acknowledgements](
 
 ### Prices stopped showing
 
-The main window says what the app is doing: scanning, paused until Path of Exile is in front, or waiting
-for calibration. Every start, pause and resume is also written to `activity.log` in
+The main window says what the app is doing: scanning, paused until Path of Exile is in front, waiting
+for calibration, or stopped (if you turned off automatic scanning, press **Start**). Every start, pause and resume is also written to `activity.log` in
 `%LocalAppData%\PoeAncientsPriceHelper`. Please attach that file if you report a problem.
 
 ### "Windows OCR is missing" when the app opens

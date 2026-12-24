@@ -28,6 +28,18 @@ public class HotkeyBindingTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-key")]
+    [InlineData("VcUndefined")]
+    public void ParseOptionalChord_UnsetOrInvalid_IsNull(string? stored) =>
+        Assert.Null(HotkeyBinding.ParseOptionalChord(stored));
+
+    [Fact]
+    public void ParseOptionalChord_ReadsAStoredKey() =>
+        Assert.Equal(new Chord(KeyCode.VcF9, Modifiers.Ctrl), HotkeyBinding.ParseOptionalChord("Ctrl+VcF9"));
+
+    [Theory]
     [InlineData("Ctrl+VcQ", KeyCode.VcQ, Modifiers.Ctrl)]
     [InlineData("Ctrl+Shift+VcQ", KeyCode.VcQ, Modifiers.Ctrl | Modifiers.Shift)]
     [InlineData("Alt+VcF5", KeyCode.VcF5, Modifiers.Alt)]

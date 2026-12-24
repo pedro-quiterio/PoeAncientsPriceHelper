@@ -18,10 +18,10 @@ public readonly record struct Chord(KeyCode Key, Modifiers Modifiers = Modifiers
 // modifier flags — so there is no WPF-Key ↔ KeyCode mapping to maintain.
 internal static class HotkeyBinding
 {
-    // The three rebindable actions. Used to tell capture which binding it's replacing so it can reject
-    // a chord already taken by one of the *other two* (a collision check that lives in App, where the
+    // The rebindable actions. Used to tell capture which binding it's replacing so it can reject
+    // a chord already taken by one of the others (a collision check that lives in App, where the
     // current bindings are held).
-    public enum Action { Debug, Calibrate, RitualCalibrate }
+    public enum Action { Debug, Calibrate, RitualCalibrate, StartStop }
 
     public static readonly Chord DefaultDebug = new(KeyCode.VcF3);
     public static readonly Chord DefaultCalibrate = new(KeyCode.VcF4);
@@ -97,6 +97,13 @@ internal static class HotkeyBinding
         AppendModifierNames(chord.Modifiers, parts);
         parts.Add(DisplayKey(chord.Key));
         return string.Join("+", parts);
+    }
+
+    // For an action that has no key until the user picks one: null when unset or unparseable.
+    public static Chord? ParseOptionalChord(string? stored)
+    {
+        var chord = ParseChord(stored);
+        return chord.Key == KeyCode.VcUndefined ? null : chord;
     }
 
     private static void AppendModifierNames(Modifiers mods, List<string> parts)

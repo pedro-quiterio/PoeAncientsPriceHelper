@@ -46,6 +46,12 @@ internal sealed class AppConfig
     // hook. See HotkeyBinding for parse/display.
     public string DebugHotkey { get; set; } = "VcF3";
     public string CalibrateHotkey { get; set; } = "VcF4";
+    // When true (default) price scanning runs by itself whenever it can. When false the user starts and
+    // stops it with a button, the tray menu or StartStopKey, and the app launches stopped (#78).
+    public bool AutoScan { get; set; } = true;
+    // Only used when AutoScan is off. Empty = no key, so it can't clash with another tool. Deliberately not
+    // named "StartStopHotkey": configs from before v3.18.0 may still hold that one with the old default F5.
+    public string StartStopKey { get; set; } = "";
     public string CustomPricesPath { get; set; } = "custom_prices.json";
     // "GDI" forces legacy BitBlt; any other value uses WGC (GPU capture) with GDI fallback.
     public string CaptureBackend { get; set; } = "Auto";
@@ -56,7 +62,7 @@ internal sealed class AppConfig
     // UI theme preset name. Default "Toxic" (dark green gradient).
     public string Theme { get; set; } = "Toxic";
     // When true (and a region is calibrated), launching the app minimizes it to the tray. (The name dates
-    // from when it also started the scanner; scanning now always runs.) Missing in older configs → true (the new default behaviour).
+    // from when it also started the scanner; that is AutoScan now.) Missing in older configs → true (the new default behaviour).
     // Skipped under --debug so a troubleshooting session keeps the window and console visible.
     public bool AutoStart { get; set; } = true;
 

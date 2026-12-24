@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.19.0] — 2026-12-24
+
+### Added
+
+- **Start and stop scanning yourself, if you prefer.** Scanning still starts by itself, but you can turn off
+  **Settings → "Start scanning automatically"** to get a Start/Stop button in the main window and in the tray
+  menu. You can also choose a key for it. No key is set by default, so it can't clash with other tools. In
+  this mode the app opens stopped. (#78)
+
 ## [3.18.1] — 2026-12-24
 
 ### Fixed
