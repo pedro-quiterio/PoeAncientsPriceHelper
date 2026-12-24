@@ -56,11 +56,14 @@ internal sealed class PriceRepository : IDisposable
     // whether any prices were ever loaded). Not raised on shutdown cancellation. Fires off the UI thread.
     public event Action? FetchFailed;
 
-    // Only the 5 exchange categories whose items actually appear as Verisium Remnant rewards.
-    // Other poe.ninja categories (Essences, SoulCores, Idols, Omens, Catalysts, etc.) belong to
+    // Only the exchange categories whose items actually appear as Verisium Remnant rewards.
+    // Other poe.ninja categories (Essences, SoulCores, Idols, Catalysts, etc.) belong to
     // different game mechanics and never show up in the remnant panel — fetching them only wastes
     // bandwidth and risks false fuzzy matches.
-    private static readonly string[] ExchangeTypes = ["Currency", "Runes", "Expedition", "Verisium", "UncutGems"];
+    private static readonly string[] ExchangeTypes = ["Currency", "Runes", "Expedition", "Verisium", "UncutGems", SagaType];
+    // The Sagas are remnant rewards, but poe.ninja files them under Ritual, next to ~35 Omens that
+    // never appear in the panel. Only the Sagas are kept from it (#79).
+    private const string SagaType = "Ritual";
 
     public PriceRepository(HttpClient http) => _http = http;
 
@@ -163,7 +166,10 @@ internal sealed class PriceRepository : IDisposable
         }
 
         var json = await resp.Content.ReadAsStringAsync(ct);
-        return ParseResponse(json);
+        var entries = ParseResponse(json);
+        return type == SagaType
+            ? entries.Where(e => e.Key.EndsWith(" saga", StringComparison.Ordinal)).ToDictionary()
+            : entries;
     }
 
     // API shape (exchange/current/overview):

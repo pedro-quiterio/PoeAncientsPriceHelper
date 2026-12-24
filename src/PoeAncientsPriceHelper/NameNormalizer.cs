@@ -22,11 +22,16 @@ internal static class NameNormalizer
     // read lines up with the locale file. Only CJK↔CJK gaps close: "3x 混 沌 石" keeps its "3x ".
     private static readonly Regex CjkGap = new(@"(?<=[\u4E00-\u9FFF])\s+(?=[\u4E00-\u9FFF])", RegexOptions.Compiled);
 
+    // Windows OCR splits the Russian "ж" into ">к" ("Руна >кивучести", #81). Joined back before the ">" is
+    // dropped as punctuation. The "к" may itself come back as its Latin twin.
+    private static readonly Regex SplitZhe = new(@">[кk]", RegexOptions.Compiled);
+
     public static string Normalize(string text)
     {
         // Compose to a canonical form first so a combining accent OCR emits separately (e.g. Russian
         // "ё" as е + U+0308) collapses to the single precomposed character the locale keys use.
         var s = text.Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        s = SplitZhe.Replace(s, "ж");
         s = MultSign.Replace(s, "x");
         s = NonWordSpace.Replace(s, " ");
         s = MultiSpace.Replace(s, " ");
@@ -38,6 +43,8 @@ internal static class NameNormalizer
     // Used by the OCR row gates (one ideograph weighs about a Latin word of meaning) and to spot
     // CJK input that needs the translator's fuzzy rescue.
     internal static bool IsCjkIdeograph(char c) => c is >= '\u4E00' and <= '\u9FFF';
+
+    internal static bool IsCyrillic(char c) => c is >= 'Ѐ' and <= 'ӿ';
 
     // Fold Latin diacritics to their ASCII base (ä→a, ß→ss, é→e, ñ→n, ç→c, …) so a localized name
     // still matches when OCR drops or mangles the accent — a very common failure on the stylised
@@ -52,7 +59,7 @@ internal static class NameNormalizer
         var sb = new StringBuilder(normalized.Length);
         // A single Cyrillic letter marks the whole name as Cyrillic: OCR reads most of it in Cyrillic
         // and only slips the odd letter to its Latin twin, so fold the Latin twins back to Cyrillic.
-        bool cyrillic = normalized.Any(c => c is >= 'Ѐ' and <= 'ӿ');
+        bool cyrillic = normalized.Any(IsCyrillic);
         foreach (char c in normalized)
         {
             if (cyrillic)

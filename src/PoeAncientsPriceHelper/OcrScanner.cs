@@ -309,10 +309,7 @@ internal sealed class OcrScanner
             {
                 centerY = GetLineCenterY(line, bitmapHeight, scale);
                 var normalizedRaw = NameNormalizer.Normalize(StripTrailingStackCount(text));
-                // Read the quantity from the FULL normalized text (before the trailing stack marker is
-                // stripped) so an after-the-name "х14" survives for the multiplier parser; the name path
-                // keeps using the stripped form.
-                (multiplier, multiplierExplicit) = ExtractMultiplierWithConfidence(NameNormalizer.Normalize(text));
+                (multiplier, multiplierExplicit) = ReadQuantity(text);
                 normalized = StripLeadingNoise(normalizedRaw);
                 reject = NameGateRejectReason(normalized);
             }
@@ -375,6 +372,30 @@ internal sealed class OcrScanner
             return (Math.Min(n, 999), true);
         return (1, false);
     }
+
+    // The quantity of a RAW OCR line. An "Nx" / "xN" marker is read from the FULL normalized text (the
+    // name path strips it); failing that, the bracketed count a Russian or zh-TW client puts after the
+    // name, "Большая сфера царей (3)" (#80). That one needs the raw text: the brackets are what mark it
+    // as a count, and Normalize drops them.
+    internal static (int Multiplier, bool Explicit) ReadQuantity(string raw)
+    {
+        var marker = ExtractMultiplierWithConfidence(NameNormalizer.Normalize(raw));
+        if (marker.Explicit) return marker;
+        var m = BracketedCount.Match(raw);
+        if (!m.Success) return (1, false);
+        // OCR often reads the count as a look-alike letter, "(З)" for "(3)" (#40).
+        var digits = string.Concat(m.Groups[1].Value.Select(c => c switch
+        {
+            'l' or 'I' => '1',
+            'O' or 'o' or 'О' or 'о' => '0',
+            'З' or 'з' => '3',
+            _ => c,
+        }));
+        return int.TryParse(digits, out var n) && n >= 1 ? (n, true) : (1, false);
+    }
+
+    // Same brackets as TrailingStackCount, but only characters that can stand for a digit.
+    private static readonly Regex BracketedCount = new(@"[(\[{（【〔]\s*([0-9lIOoОоЗз]{1,3})\s*[)\]}）】〕]\s*$", RegexOptions.Compiled);
 
     // Trailing stack marker "<name> x14" / "х14" / "×14" — the after-the-name form some localized panels
     // use. Only read when no leading "Nx" was found (see ExtractMultiplierWithConfidence).

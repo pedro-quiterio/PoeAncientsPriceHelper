@@ -4,11 +4,14 @@ Aldur's Legacy
 Aldur's Saga
 Ancient Infuser
 Ancient Rune of Animosity
+Ancient Rune of Blades
 Ancient Rune of Control
 Ancient Rune of Decay
 Ancient Rune of Detonation
 Ancient Rune of Discovery
 Ancient Rune of Dueling
+Ancient Rune of Extraction
+Ancient Rune of Mechanism
 Ancient Rune of Prowess
 Ancient Rune of Retaliation
 Ancient Rune of Shattering
@@ -159,6 +162,7 @@ Rune of Confrontation
 Rune of Consistency
 Rune of Culmination
 Rune of Foundations
+Rune of Liberation
 Rune of Reach
 Rune of Renown
 Rune of the Blossom

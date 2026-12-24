@@ -159,6 +159,22 @@ public class OcrScannerTests
         Assert.Equal(expected, OcrScanner.ExtractMultiplier(input));
     }
 
+    // Raw lines: Russian and zh-TW clients put the count in brackets after the name (#80).
+    [Theory]
+    [InlineData("Большая сфера царей (3)", 3, true)]
+    [InlineData("Сага Медведя (1)", 1, true)]
+    [InlineData("Совершенная сфера хаоса (З)", 3, true)]        // Cyrillic letter read for 3
+    [InlineData("Сфера хаоса (1О)", 10, true)]
+    [InlineData("混沌石（12）", 12, true)]
+    [InlineData("3x Greater Regal Orb", 3, true)]
+    [InlineData("14× Сфера хаоса (З)", 14, true)]               // an explicit marker wins
+    [InlineData("Uncut Skill Gem (Level 19)", 1, false)]        // a gem level is not a count
+    [InlineData("Uncut Skill Gem (Level 19) (2)", 2, true)]
+    [InlineData("Сфера хаоса (аб)", 1, false)]                  // unreadable count is not guessed
+    [InlineData("Chaos Orb", 1, false)]
+    public void ReadQuantity_ReadsBracketedCount(string raw, int expected, bool expectedExplicit) =>
+        Assert.Equal((expected, expectedExplicit), OcrScanner.ReadQuantity(raw));
+
     [Theory]
     [InlineData("3x orb of alchemy", 3, true)]      // explicit Nx marker → Explicit
     [InlineData("1x orb of alchemy", 1, true)]      // explicit 1x is still an explicit read

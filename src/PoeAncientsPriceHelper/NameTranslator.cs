@@ -22,7 +22,7 @@ namespace PoeAncientsPriceHelper;
 // such downstream rescue — a Levenshtein distance between a Chinese string and an English key is
 // meaningless — so the translator itself carries the one rescue layer CJK gets: a ≤1-edit match
 // against the locale's CJK keys (see CjkFuzzyKey), with the same ambiguity-drops discipline as
-// BuildCollapsed.
+// BuildCollapsed. Cyrillic has the same problem and gets a similar rescue (see CyrillicFuzzy).
 internal sealed class NameTranslator
 {
     // All keys are NameNormalizer.Normalize()d; values are the English price KEY (also normalized,
@@ -149,6 +149,9 @@ internal sealed class NameTranslator
         if (_cjkKeys is not null && normalizedName.Any(NameNormalizer.IsCjkIdeograph) &&
             CjkFuzzyKey(normalizedName) is { } rescued)
             return _exact[rescued];
+        if (normalizedName.Any(NameNormalizer.IsCyrillic) &&
+            CyrillicFuzzy(NameNormalizer.Fold(normalizedName)) is { } english)
+            return english;
         return normalizedName;
     }
 
@@ -170,14 +173,53 @@ internal sealed class NameTranslator
     {
         foreach (var (local, english) in _folded)
         {
-            if (english is not ("uncut skill gem" or "uncut spirit gem" or "uncut support gem")) continue;
-            if (!folded.StartsWith(local + " ", StringComparison.Ordinal)) continue;
-            var suffix = folded[(local.Length + 1)..];
-            var level = GemLevelSuffix.Match(suffix);
-            if (!level.Success) level = GemLevelSuffixReversed.Match(suffix);
-            return level.Success ? english + " level " + level.Groups[1].Value : english;
+            if (!IsUncutGem(english)) continue;
+            if (folded.StartsWith(local + " ", StringComparison.Ordinal))
+                return WithGemLevel(english, folded[(local.Length + 1)..]);
         }
-        return null;
+
+        // Same row with a misread in the base name ("камень утаения" for "камень умения", #81). Only the
+        // base is matched loosely; the level is still read exactly.
+        var split = CyrillicGemRow.Match(folded);
+        return split.Success && CyrillicFuzzy(split.Groups[1].Value) is { } key && IsUncutGem(key)
+            ? WithGemLevel(key, split.Groups[2].Value)
+            : null;
+    }
+
+    private static readonly Regex CyrillicGemRow =
+        new(@"^(.+?)\s+((?:уровень|уровня|ур)\s+\S+|\S+\s+уровня)$", RegexOptions.Compiled);
+
+    private static bool IsUncutGem(string key) => key is "uncut skill gem" or "uncut spirit gem" or "uncut support gem";
+
+    private static string WithGemLevel(string english, string suffix)
+    {
+        var level = GemLevelSuffix.Match(suffix);
+        if (!level.Success) level = GemLevelSuffixReversed.Match(suffix);
+        return level.Success ? english + " level " + level.Groups[1].Value : english;
+    }
+
+    // English key for a Cyrillic name with a small OCR misread, or null (#81). The input is Fold()ed.
+    // One wrong letter is allowed, two in a longer name ("м" read as "та" costs two). If a different item
+    // is nearly as close the read is ambiguous and stays a miss: no price beats a wrong one.
+    private string? CyrillicFuzzy(string folded)
+    {
+        if (folded.Length < 8) return null;
+        int maxDistance = folded.Length >= 16 ? 2 : 1;
+        string? best = null;
+        int bestDist = int.MaxValue, otherDist = int.MaxValue;
+        foreach (var (local, english) in _folded)
+        {
+            if (Math.Abs(local.Length - folded.Length) > maxDistance + 1) continue;
+            int dist = ScanEngine.Levenshtein(folded, local);
+            if (dist < bestDist)
+            {
+                if (best != english) otherDist = bestDist;
+                bestDist = dist;
+                best = english;
+            }
+            else if (english != best && dist < otherDist) otherDist = dist;
+        }
+        return bestDist <= maxDistance && otherDist > bestDist + 1 ? best : null;
     }
 
     // Max Levenshtein edits accepted between an OCR'd CJK name and a locale key. 1 — a single

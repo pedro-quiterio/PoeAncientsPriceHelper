@@ -59,6 +59,43 @@ public class PriceRepositoryTests
         Assert.Equal(40.0m, repo.Prices["chilling flux"].ExaltedValue); // 0.5 * 80
     }
 
+    // poe.ninja lists the Sagas under Ritual, among Omens that never appear in the panel (#79).
+    [Fact]
+    public async Task RitualCategory_KeepsOnlyTheSagas()
+    {
+        const string ritual = """
+            {
+              "items": [
+                { "id": "medveds-saga",   "name": "Medved's Saga" },
+                { "id": "omen-of-chance", "name": "Omen of Chance" }
+              ],
+              "lines": [
+                { "id": "medveds-saga",   "primaryValue": 0.1439 },
+                { "id": "omen-of-chance", "primaryValue": 0.02 }
+              ],
+              "core": { "primary": "divine", "rates": { "exalted": 80.0 } }
+            }
+            """;
+        const string empty = """{"items":[],"lines":[],"core":{"rates":{"exalted":80}}}""";
+        using var http = new HttpClient(new PerUrlHandler(url => url.Contains("type=Ritual") ? ritual : empty));
+        using var dir = new TempDir();
+        var repo = new PriceRepository(http);
+        await repo.InitialFetchAsync(DefaultConfig(dir.Path));
+
+        var only = Assert.Single(repo.Prices);
+        Assert.Equal("medved s saga", only.Key);
+        Assert.Equal(0.1439m, only.Value.DivineValue);
+    }
+
+    private sealed class PerUrlHandler(Func<string, string> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(respond(request.RequestUri!.ToString()))
+            });
+    }
+
     [Fact]
     public async Task ExaltedPrimary_DenominatesInExalted_NotDivine()
     {
