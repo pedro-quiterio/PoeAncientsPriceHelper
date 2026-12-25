@@ -139,7 +139,12 @@ internal sealed class OcrScanner
         OcrEngine? engine;
         try
         {
-            engine = OcrEngine.TryCreateFromUserProfileLanguages()
+            // English client: ask for an English recognizer by name. The profile default is the first
+            // Windows language with an OCR pack, and a Russian one reads English words in Cyrillic (#84:
+            // "Courage" came back as "соигаде").
+            var english = tag is null ? EnglishRecognizerTag(OcrEngine.AvailableRecognizerLanguages.Select(l => l.LanguageTag)) : null;
+            engine = (english is not null ? OcrEngine.TryCreateFromLanguage(new Language(english)) : null)
+                ?? OcrEngine.TryCreateFromUserProfileLanguages()
                 ?? OcrEngine.TryCreateFromLanguage(new Language("en-US"));
         }
         catch (Exception ex)
@@ -148,13 +153,21 @@ internal sealed class OcrScanner
             log?.Invoke($"Windows OCR is unavailable: {ex.Message}");
             return null;
         }
-        if (engine is not null && tag is not null)
-            log?.Invoke($"OCR using recognizer '{engine.RecognizerLanguage.LanguageTag}' (profile default)");
+        if (engine is not null)
+            log?.Invoke($"OCR using recognizer '{engine.RecognizerLanguage.LanguageTag}'");
         return engine;
     }
 
+    // The installed English recognizer to use, preferring en-US, or null when there is none.
+    internal static string? EnglishRecognizerTag(IEnumerable<string> installed)
+    {
+        var english = installed.Where(t => t.Equals("en", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("en-", StringComparison.OrdinalIgnoreCase)).ToList();
+        return english.FirstOrDefault(t => t.Equals("en-US", StringComparison.OrdinalIgnoreCase)) ?? english.FirstOrDefault();
+    }
+
     // Map the app's Game-language code to the BCP-47 tag Windows OCR expects, or null when no override
-    // is wanted (English uses the profile default). Mostly identity — de/fr/pt/ru pass straight through —
+    // is wanted (English is picked in TryCreateEngine). Mostly identity — de/fr/pt/ru pass straight through —
     // but the app spells Spanish "sp" while Windows/BCP-47 uses "es". new Language(tag) resolves the tag
     // to the best installed regional recognizer (e.g. "ru" → ru-RU).
     internal static string? OcrLanguageTag(string? gameLanguage)
@@ -162,7 +175,7 @@ internal sealed class OcrScanner
         if (string.IsNullOrWhiteSpace(gameLanguage)) return null;
         return gameLanguage.Trim().ToLowerInvariant() switch
         {
-            "en" => null,     // English is the profile default — don't override
+            "en" => null,     // see EnglishRecognizerTag
             "ru" => "ru-RU",  // pin the regional Russian recognizer (matches MainWindow's OCR-availability check)
             "sp" => "es",     // the app's Spanish code is "sp"; Windows uses "es"
             var code => code,

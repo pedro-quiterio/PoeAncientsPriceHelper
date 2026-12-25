@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.19.1] — 2026-12-25
+
+### Fixed
+
+- **The ritual chime and rumour helper stop with the game.** They paused when another window was in front, but
+  kept running when the game was closed or minimised. (#82)
+- **English clients are read with the English OCR pack.** The app used the first language in Windows, so on a
+  PC with Russian first, "Courage" was read as `соигаде` and got no price. (#84)
+- **Thaumaturgic Flux is never priced as another level.** A level 18 could show the price of level 13. The
+  level must now match exactly, as with uncut gems. (#84)
+- **Thaumaturgic Flux is recognized on Russian clients.** (#81)
+- **"Perfect" is no longer lost from a long name.** When a later read missed the first word, a Perfect Orb of
+  Transmutation switched to the price of the normal one. (#81)
+
 ## [3.19.0] — 2026-12-24
 
 ### Added

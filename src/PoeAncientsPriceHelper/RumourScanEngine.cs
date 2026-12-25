@@ -105,11 +105,12 @@ internal sealed class RumourScanEngine : IDisposable
 
                 // Locate the game window: gate the WORLD check to its viewport (windowed mode parks the
                 // panel anywhere on the monitor, #45), and pause entirely while the game isn't in front.
-                // Fail-open — no game window found ⇒ monitor-relative gate and keep scanning, as before.
-                bool poeFound = GameWindow.TryGet(out var game);
-                if (CalibrationOverlay.IsActive || (poeFound && !game.IsForeground))
+                // Closed or minimised pauses too (#82). A running game whose window can't be located keeps
+                // scanning with a monitor-relative gate.
+                bool pause = GameWindow.ShouldPause(out bool poeFound, out var game);
+                if (CalibrationOverlay.IsActive || pause)
                 {
-                    // Alt-tabbed, or a region is being picked: drop the overlay and idle until the game is back in front.
+                    // Game not in front, or a region is being picked: drop the overlay and idle until it is back.
                     HideOverlay();
                     onMap = false;
                     missStreak = 0;

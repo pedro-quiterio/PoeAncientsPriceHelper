@@ -64,6 +64,17 @@ internal static class GameWindow
         return gamePid == fgPid;
     }
 
+    // Should scanning pause because the user isn't looking at the game? True when the game's window is not
+    // in front, or when it can't be found because the game is closed or minimised. A running game whose
+    // window can't be located for a moment does not pause (see ScanEngine.ShouldPauseForFocus). The price,
+    // rumour and ritual loops all use this, so they agree on when to stop (#82). `info` is only set when
+    // `found` is true.
+    public static bool ShouldPause(out bool found, out GameWindowInfo info)
+    {
+        found = TryGet(out info);
+        return found ? !info.IsForeground : !IsRunning() || IsMinimized();
+    }
+
     // The foreground window's identity (hwnd/pid/process/title), for the pause diagnostic log. The
     // plain "game not foreground" line never said WHAT stole focus, which is exactly what a false pause
     // needs to be understood from a user's log alone (#49).

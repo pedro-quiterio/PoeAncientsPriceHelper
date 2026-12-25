@@ -145,7 +145,7 @@ internal sealed class NameTranslator
         if (_exact.Count == 0 || string.IsNullOrEmpty(normalizedName)) return normalizedName;
         if (_exact.TryGetValue(normalizedName, out var en)) return en;
         if (_folded.TryGetValue(NameNormalizer.Fold(normalizedName), out en)) return en;
-        if (ResolveLocalizedUncutGem(NameNormalizer.Fold(normalizedName)) is { } gemKey) return gemKey;
+        if (ResolveLevelledItem(NameNormalizer.Fold(normalizedName)) is { } levelledKey) return levelledKey;
         if (_cjkKeys is not null && normalizedName.Any(NameNormalizer.IsCjkIdeograph) &&
             CjkFuzzyKey(normalizedName) is { } rescued)
             return _exact[rescued];
@@ -167,13 +167,13 @@ internal sealed class NameTranslator
     // to the row, not the dictionary, so an exact/folded lookup on the whole string misses. Resolve the
     // base against the folded index, then pin the level EXACTLY onto the English key so the downstream gem
     // resolver prices it. An unreadable level returns the bare base name (shown as '?', never a guessed
-    // neighbouring level). `folded` is the already-Fold()ed input. Returns null when the row isn't an
-    // uncut gem, leaving the other match paths to run.
-    private string? ResolveLocalizedUncutGem(string folded)
+    // neighbouring level). `folded` is the already-Fold()ed input. Returns null when the row isn't one of
+    // these items, leaving the other match paths to run. Thaumaturgic Flux is sold per level too (#81).
+    private string? ResolveLevelledItem(string folded)
     {
         foreach (var (local, english) in _folded)
         {
-            if (!IsUncutGem(english)) continue;
+            if (!HasLevels(english)) continue;
             if (folded.StartsWith(local + " ", StringComparison.Ordinal))
                 return WithGemLevel(english, folded[(local.Length + 1)..]);
         }
@@ -181,7 +181,7 @@ internal sealed class NameTranslator
         // Same row with a misread in the base name ("камень утаения" for "камень умения", #81). Only the
         // base is matched loosely; the level is still read exactly.
         var split = CyrillicGemRow.Match(folded);
-        return split.Success && CyrillicFuzzy(split.Groups[1].Value) is { } key && IsUncutGem(key)
+        return split.Success && CyrillicFuzzy(split.Groups[1].Value) is { } key && HasLevels(key)
             ? WithGemLevel(key, split.Groups[2].Value)
             : null;
     }
@@ -189,7 +189,8 @@ internal sealed class NameTranslator
     private static readonly Regex CyrillicGemRow =
         new(@"^(.+?)\s+((?:уровень|уровня|ур)\s+\S+|\S+\s+уровня)$", RegexOptions.Compiled);
 
-    private static bool IsUncutGem(string key) => key is "uncut skill gem" or "uncut spirit gem" or "uncut support gem";
+    private static bool HasLevels(string key) =>
+        key is "uncut skill gem" or "uncut spirit gem" or "uncut support gem" or "thaumaturgic flux";
 
     private static string WithGemLevel(string english, string suffix)
     {

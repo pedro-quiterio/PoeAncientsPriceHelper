@@ -243,10 +243,7 @@ internal sealed class ScanEngine : IDisposable
                 //
                 // Picking a region pauses too, at once: the picker covers and dims the screen.
                 bool calibrating = CalibrationOverlay.IsActive;
-                if (calibrating || (_config.PauseWhenGameNotFocused
-                    && (GameWindow.TryGet(out var game)
-                        ? !game.IsForeground
-                        : !GameWindow.IsRunning() || GameWindow.IsMinimized())))
+                if (calibrating || (_config.PauseWhenGameNotFocused && GameWindow.ShouldPause(out _, out _)))
                 {
                     if (notForegroundSinceMs < 0) notForegroundSinceMs = cycleStart;
                     if (calibrating || cycleStart - notForegroundSinceMs >= ForegroundGraceMs)
@@ -745,7 +742,8 @@ internal sealed class ScanEngine : IDisposable
                 // "01roth's", #43). Fold those digits back to letters and use the folded form for the
                 // fallback lookups; keys hold no digits here, so the fold is safe. Skipped (lookup ==
                 // name) when the name has no digit — the common case.
-                string lookup = name.Any(char.IsDigit) ? NameNormalizer.DigitFold(name) : name;
+                // A name with a level keeps its digits: folding would turn "level 18" into letters.
+                string lookup = LevelOf(name) is null && name.Any(char.IsDigit) ? NameNormalizer.DigitFold(name) : name;
 
                 if (snapshot.TryGetValue(name, out entry))
                 {
@@ -758,7 +756,7 @@ internal sealed class ScanEngine : IDisposable
                     exact = true;
                 }
                 else if (lookup.Length >= 10 &&
-                         snapshot.Keys.Where(k => k.StartsWith(lookup, StringComparison.Ordinal))
+                         snapshot.Keys.Where(k => k.StartsWith(lookup, StringComparison.Ordinal) && LevelOf(k) == LevelOf(lookup))
                                       .MinBy(k => k.Length) is { } prefixKey)
                 {
                     entry = snapshot[prefixKey];
@@ -798,6 +796,13 @@ internal sealed class ScanEngine : IDisposable
     private static readonly Regex GemTypePattern = new(@"\b(skill|spirit|support)\b", RegexOptions.Compiled);
     private static readonly Regex GemLevelPattern = new(@"\blevel\s+(\d+)\b", RegexOptions.Compiled);
 
+    // The level an item name ends with ("thaumaturgic flux level 18" → "18"), or null. Like uncut gems,
+    // these items cost several times more or less one level apart, and the names differ by one digit, so a
+    // prefix or fuzzy match must never cross levels (#84: a level 18 Flux was priced as level 13).
+    private static readonly Regex TrailingLevel = new(@"\blevel (\S+)$", RegexOptions.Compiled);
+    internal static string? LevelOf(string normalizedName) =>
+        TrailingLevel.Match(normalizedName) is { Success: true } m ? m.Groups[1].Value : null;
+
     // Minimum character-similarity (1 - editDistance/maxLen) for a fuzzy price match.
     // 0.84 lets ~2 wrong characters through on a 12+ char name, 1 on a ~6 char name —
     // enough to absorb typical OCR slips without matching an unrelated item.
@@ -813,19 +818,21 @@ internal sealed class ScanEngine : IDisposable
     // every key in the snapshot — we walk only the buckets near the name's length.
     // Returns the matched key AND its similarity score so the caller can trust high-confidence
     // matches (≥ HighConfidenceThreshold) as if they were exact.
-    private static (string Key, double Score)? BestFuzzy(
+    internal static (string Key, double Score)? BestFuzzy(
         IReadOnlyDictionary<string, PriceEntry> snapshot,
         IReadOnlyDictionary<int, List<string>> keysByLength,
         string name)
     {
         string? best = null;
         double bestScore = FuzzyThreshold;   // must strictly exceed the threshold to win
+        var level = LevelOf(name);
         // Only check keys within ±3 of the name's length, using the pre-built index.
         for (int len = Math.Max(0, name.Length - 3); len <= name.Length + 3; len++)
         {
             if (!keysByLength.TryGetValue(len, out var keys)) continue;
             foreach (var key in keys)
             {
+                if (LevelOf(key) != level) continue;
                 int dist = Levenshtein(name, key);
                 double score = 1.0 - (double)dist / Math.Max(name.Length, key.Length);
                 if (score > bestScore) { bestScore = score; best = key; }
@@ -910,15 +917,21 @@ internal sealed class ScanEngine : IDisposable
         // item, the content changed — drop only the changed slots so the new panel takes over.
         // (Previously this cleared ALL slots, which was too aggressive: OCR jitter on 2 fuzzy
         // matches could trigger a false panel-switch and wipe all locking progress.)
+        // A read that is only the END of the locked name is probably the same row with its first word lost
+        // (see IsCutShort), so on its own it is no evidence of a switch. It counts once another row changed.
         var changedSlots = new List<RowSlot>();
+        bool anotherItem = false;
         foreach (var read in reads)
         {
             if (!read.HasPrice) continue;
             var locked = slots.FirstOrDefault(s => s.Locked && Math.Abs(s.Y - read.CenterY) <= Tolerance);
             if (locked is not null && locked.LockedRow.Name != read.Name)
+            {
                 changedSlots.Add(locked);
+                anotherItem |= !IsCutShort(read.Name, locked.LockedRow.Name);
+            }
         }
-        if (changedSlots.Count >= 2)
+        if (changedSlots.Count >= 2 && anotherItem)
         {
             foreach (var s in changedSlots)
                 slots.Remove(s);
@@ -945,7 +958,8 @@ internal sealed class ScanEngine : IDisposable
             slot.Unseen = 0;
             slot.Latest = read;
 
-            if (read.HasPrice)
+            // Keep the full name once it was read: "Orb of Transmutation" is a different, much cheaper item.
+            if (read.HasPrice && !(slot.Locked && IsCutShort(read.Name, slot.LockedRow.Name)))
             {
                 if (slot.PendingName == read.Name) slot.PendingCount++;
                 else { slot.PendingName = read.Name; slot.PendingCount = 1; }
@@ -1009,6 +1023,12 @@ internal sealed class ScanEngine : IDisposable
         }
         return display;
     }
+
+    // True when `read` is `full` without its first word or words. A long name reaches the rune icons on its
+    // left, and OCR then sometimes loses the first word, turning "Perfect Orb of Transmutation" into the
+    // real but different item "Orb of Transmutation" (#81).
+    internal static bool IsCutShort(string read, string full) =>
+        full.EndsWith(" " + read, StringComparison.Ordinal);
 
     // The focus-gate decision as a pure truth table, so the #62 fix (pause when the game is CLOSED,
     // not only when it's unfocused) is regression-tested without needing live windows. The scan loop
