@@ -14,7 +14,7 @@ namespace PoeAncientsPriceHelper;
 // so it can lock on the first read instead of needing a second confirming read.
 // DisplayName = the matched item as poe.ninja spells it, drawn beside the price when names are on (#76).
 // Meme: easter-egg rows that show a special icon + caption instead of a real price.
-//   Mirror     — OCR'd "5x random currency" → Mirror of Kalandra icon + "5 Mirrors" (always ranks top).
+//   Mirror     — OCR'd "5x random currency" → Mirror of Kalandra icon + "5 Mirrors".
 //   Headhunter — OCR'd "unique belt"        → Headhunter icon + "Headhunter!".
 internal enum MemeKind { None, Mirror, Headhunter, NoInfo }
 
@@ -237,25 +237,7 @@ internal sealed class PriceOverlayForm : Form
         int ocrLeft = _regionRect.Left + (int)(_regionRect.Width * OcrScanner.IconColumnFraction);
         int ocrRight = _regionRect.Right - (int)(_regionRect.Width * OcrScanner.RightTrimFraction);
 
-        // Identify the most valuable priced row (by total = unit × multiplier, in divine terms)
-        // so it can be highlighted. Only meaningful when more than one item is priced.
-        PriceRow? topRow = null;
-        int pricedCount = 0;
-        decimal topValue = -1m;
-        foreach (var row in _rows)
-        {
-            if (!row.HasPrice || row.Meme == MemeKind.NoInfo) continue;
-            pricedCount++;
-            // Meme rows outrank real prices: the mirror ("most expensive currency in the game")
-            // always takes the crown, with Headhunter just below it — both above any real value.
-            decimal value = row.Meme switch
-            {
-                MemeKind.Mirror => decimal.MaxValue,
-                MemeKind.Headhunter => decimal.MaxValue - 1m,
-                _ => row.DivineValue * Math.Max(1, row.Multiplier),
-            };
-            if (value > topValue) { topValue = value; topRow = row; }
-        }
+        var topRow = MostValuable(_rows);
 
         foreach (var row in _rows)
         {
@@ -282,10 +264,17 @@ internal sealed class PriceOverlayForm : Form
             // Always-on layer: the price (icon + number) for any priced row, boxes or not.
             if (row.HasPrice)
             {
-                bool isTop = pricedCount > 1 && ReferenceEquals(row, topRow);
-                DrawPrice(g, row, priceX, screenY, isTop);
+                DrawPrice(g, row, priceX, screenY, highlightTop: ReferenceEquals(row, topRow));
             }
         }
+    }
+
+    // The row to highlight: the highest total (unit × multiplier, in divine terms), or null when fewer than
+    // two rows have a real price to compare. Meme rows are jokes, not prices, so they never count.
+    internal static PriceRow? MostValuable(IReadOnlyList<PriceRow> rows)
+    {
+        var priced = rows.Where(r => r.HasPrice && r.Meme == MemeKind.None).ToList();
+        return priced.Count > 1 ? priced.MaxBy(r => r.DivineValue * Math.Max(1, r.Multiplier)) : null;
     }
 
     private void DrawPrice(Graphics g, PriceRow row, int x, int screenY, bool highlightTop)

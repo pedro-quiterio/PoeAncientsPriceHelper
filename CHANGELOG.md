@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.19.3] — 2026-12-26
+
+### Fixed
+
+- **The "5 Mirrors" and "Headhunter!" jokes no longer take the green highlight.** They counted as the most
+  valuable reward, so no real price was green. The best real price is highlighted now.
+
 ## [3.19.2] — 2026-12-26
 
 ### Fixed
