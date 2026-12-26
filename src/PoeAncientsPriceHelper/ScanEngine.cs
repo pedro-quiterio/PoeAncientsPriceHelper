@@ -274,8 +274,10 @@ internal sealed class ScanEngine : IDisposable
                 using var bmp = _capture.CaptureRegion(_config.RegionRect);
                 var sampledPixel = detector.SampleAverage(bmp);
                 int brightness = (sampledPixel.R + sampledPixel.G + sampledPixel.B) / 3;
-                bool brightFrame = brightness > OpenBrightness;   // strong enough to count toward opening
-                bool darkFrame = brightness < CloseBrightness;    // dim enough to count toward closing
+                // A short list is mostly empty paper, too dim for the average, so look for its top row too (#85).
+                bool topRow = brightness <= OpenBrightness && detector.HasRewardRowNearTop(bmp);
+                bool brightFrame = brightness > OpenBrightness || topRow;   // counts toward opening
+                bool darkFrame = brightness < CloseBrightness && !topRow;   // counts toward closing
 
                 // Dismissed (ESC / Left-Ctrl+click): stay hidden, but keep scanning so we can tell the
                 // dismissed panel still being open (keep hidden) from it closing / a different panel
@@ -407,12 +409,12 @@ internal sealed class ScanEngine : IDisposable
                     if (cycleCount % 12 == 0)
                     {
                         Log($"heartbeat cycle={cycleCount} panelOpen={isOpen} confirmed={confirmedOpen} region={_config.RegionRect} rows={lastRows.Count} " +
-                            $"avgPixel=#{sampledPixel.R:X2}{sampledPixel.G:X2}{sampledPixel.B:X2} brightness={brightness}");
+                            $"avgPixel=#{sampledPixel.R:X2}{sampledPixel.G:X2}{sampledPixel.B:X2} brightness={brightness} topRow={topRow}");
                     }
 
                     if (isOpen != prevIsOpen)
                     {
-                        Log($"panel {(isOpen ? "OPEN" : "CLOSED")} brightness={brightness} " +
+                        Log($"panel {(isOpen ? "OPEN" : "CLOSED")} brightness={brightness} topRow={topRow} " +
                             $"avgPixel=#{sampledPixel.R:X2}{sampledPixel.G:X2}{sampledPixel.B:X2}");
 
                         // Panel just detected — show the "reading…" hint right away, before the first

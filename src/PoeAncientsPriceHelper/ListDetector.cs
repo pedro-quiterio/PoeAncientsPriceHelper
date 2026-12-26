@@ -14,6 +14,35 @@ internal sealed class ListDetector
     private const double RightFraction = 0.98;
     private static readonly double[] RowFractions = [0.20, 0.35, 0.50, 0.65, 0.80];
 
+    // Heights near the top, for HasRewardRowNearTop.
+    private static readonly double[] TopRowFractions = [0.02, 0.03, 0.06, 0.08, 0.10, 0.12];
+    private const int RowBrightness = 110;
+    private const int MinBrightCols = 10;    // of Cols; letters cover the others
+    private const int MinBrightHeights = 2;
+
+    // True when a reward row's light paper strip crosses the top of the region. The list fills from the
+    // top, so a panel with one or two rewards leaves every SampleAverage height on the darker empty paper
+    // and reads as closed (#85: 94, where opening needs more than 100). A strip is bright all the way
+    // across; on the screenshots checked, bright game ground reached 2 of the 12 columns at these heights.
+    public bool HasRewardRowNearTop(Bitmap regionBitmap)
+    {
+        int x0 = (int)(regionBitmap.Width * LeftFraction);
+        int span = Math.Max(1, (int)(regionBitmap.Width * RightFraction) - x0);
+        int brightHeights = 0;
+        foreach (var yf in TopRowFractions)
+        {
+            int cy = Math.Clamp((int)(regionBitmap.Height * yf), 0, regionBitmap.Height - 1);
+            int bright = 0;
+            for (int i = 0; i < Cols; i++)
+            {
+                var c = regionBitmap.GetPixel(Math.Clamp(x0 + (int)((i + 0.5) * span / Cols), 0, regionBitmap.Width - 1), cy);
+                if ((c.R + c.G + c.B) / 3 > RowBrightness) bright++;
+            }
+            if (bright >= MinBrightCols) brightHeights++;
+        }
+        return brightHeights >= MinBrightHeights;
+    }
+
     // Averages a grid of pixels across the right portion of the region at several heights.
     // ScanEngine applies its own hysteresis thresholds to the sampled brightness.
     public Color SampleAverage(Bitmap regionBitmap)

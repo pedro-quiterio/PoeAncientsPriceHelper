@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.19.2] — 2026-12-26
+
+### Fixed
+
+- **Remnants with only one or two rewards show prices.** The app looked for the panel below its first rows, so
+  a short list looked too dark to be a panel. It now checks the top rows too. (#85)
+- **A missing OCR pack for your game language is explained.** If Windows only had a pack for another alphabet,
+  such as Russian for an English game, some names were misread without any warning. The app now shows how to
+  install the right pack. (#84)
+
 ## [3.19.1] — 2026-12-25
 
 ### Fixed

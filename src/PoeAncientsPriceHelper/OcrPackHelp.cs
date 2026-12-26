@@ -20,9 +20,17 @@ internal static class OcrPackHelp
     public static string InstallCommand(string? gameLanguage) =>
         $"Add-WindowsCapability -Online -Name \"Language.OCR~~~{PackTag(gameLanguage)}~0.0.1.0\"";
 
-    public static string Message(string command) =>
+    public static string Message(string command) => Steps(command,
         "Windows is missing the text recognition (OCR) language pack this app uses to read the game, " +
-        "so it can't show prices yet.\n\n" +
+        "so it can't show prices yet.");
+
+    // Another pack is installed, but for a different alphabet (#84): prices work, with gaps.
+    public static string WrongAlphabetMessage(string command) => Steps(command,
+        "Windows is missing the text recognition (OCR) language pack for your game language. The app is " +
+        "using a pack for another alphabet, so some items will show no price.");
+
+    private static string Steps(string command, string problem) =>
+        problem + "\n\n" +
         "To install it:\n" +
         "1. Right click the Start button and open Terminal (Admin) or PowerShell (Admin).\n" +
         "2. Paste this command and press Enter:\n\n" +

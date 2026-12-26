@@ -26,6 +26,20 @@ public class OcrPackHelpTests
     }
 
     [Fact]
-    public void Message_IncludesTheCommand() =>
+    public void Message_IncludesTheCommand()
+    {
         Assert.Contains("THE COMMAND", OcrPackHelp.Message("THE COMMAND"));
+        Assert.Contains("THE COMMAND", OcrPackHelp.WrongAlphabetMessage("THE COMMAND"));
+    }
+
+    [Theory]
+    [InlineData("en", "ru-RU", true)]        // #84
+    [InlineData(null, "ru-RU", true)]
+    [InlineData("de", "zh-TW", true)]
+    [InlineData("en", "en-GB", false)]
+    [InlineData("en", "pt-PT", false)]       // another Latin pack reads English names fine
+    [InlineData("ru", "ru-RU", false)]
+    [InlineData("zh-TW", "en-US", false)]    // not about the Latin alphabet
+    public void AlphabetMismatch_IsOnlyALatinGameReadWithAnotherAlphabet(string? gameLanguage, string recognizer, bool expected) =>
+        Assert.Equal(expected, OcrScanner.IsAlphabetMismatch(gameLanguage, recognizer));
 }

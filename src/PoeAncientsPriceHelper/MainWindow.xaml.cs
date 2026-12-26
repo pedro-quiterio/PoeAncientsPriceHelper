@@ -92,14 +92,16 @@ public partial class MainWindow : Window
         // opens the app and it runs. Skipped under --debug (keep the window and console visible for troubleshooting) and
         // when not calibrated (the user has to calibrate first, so the window must stay up for input).
         // Also skipped when Windows has no usable OCR pack: the window stays up with the instructions.
+        // The same goes for a pack that can't read the game's alphabet.
         bool ocrReady = IsOcrReady();
-        if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && ocrReady)
+        bool wrongAlphabet = ocrReady && OcrScanner.ReadsWrongAlphabet(_config.GameLanguage);
+        if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && ocrReady && !wrongAlphabet)
             WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
         // Fire-and-forget, once per launch (not inside StartupAsync, which re-runs on league change).
         // A slow/hung GitHub response must never delay the price fetch.
         _ = CheckForUpdatesAsync();
         // Last, because the dialog is modal and must not hold up the update check.
-        if (!ocrReady) ShowOcrMissingMessage();
+        if (!ocrReady || wrongAlphabet) ShowOcrMissingMessage(wrongAlphabet);
     }
 
     // Check GitHub Releases for a newer build via Velopack on startup AND on every 30-min price
@@ -277,6 +279,8 @@ public partial class MainWindow : Window
         }
         if (before != (_config.GameLanguage, _config.ScrollTrackingEnabled, _config.CaptureBackend))
             RestartScanning("settings changed");
+        if (before.GameLanguage != _config.GameLanguage && IsOcrReady() && OcrScanner.ReadsWrongAlphabet(_config.GameLanguage))
+            ShowOcrMissingMessage(wrongAlphabet: true);
     }
 
     // Opens the bundled HTML guide (docs\README.html, shipped next to the exe) in the default browser.
@@ -545,12 +549,15 @@ public partial class MainWindow : Window
         catch { return false; }
     }
 
-    private void ShowOcrMissingMessage()
+    // `wrongAlphabet`: scanning works, but with a pack for another alphabet.
+    private void ShowOcrMissingMessage(bool wrongAlphabet = false)
     {
         if (!IsRussianClient)
         {
             var command = OcrPackHelp.InstallCommand(_config.GameLanguage);
-            var choice = System.Windows.MessageBox.Show(this, OcrPackHelp.Message(command),
+            AppPaths.LogActivity($"OCR pack missing for language={_config.GameLanguage} (another alphabet in use: {wrongAlphabet})");
+            var choice = System.Windows.MessageBox.Show(this,
+                wrongAlphabet ? OcrPackHelp.WrongAlphabetMessage(command) : OcrPackHelp.Message(command),
                 "Windows OCR is missing", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
             if (choice != MessageBoxResult.OK) return;
             // Another program can hold the clipboard open; the command is also readable in the message.
