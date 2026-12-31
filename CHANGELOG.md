@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.19.4] — 2026-12-31
+
+### Fixed
+
+- **Stacks like "10x" show the right price again.** Windows sometimes reads the digits as letters, "IOX" for
+  "10x", so the row had no price or the price of a single item. Those letters now count as digits, but only at
+  the very start of a row. (#87)
+
 ## [3.19.3] — 2026-12-26
 
 ### Fixed

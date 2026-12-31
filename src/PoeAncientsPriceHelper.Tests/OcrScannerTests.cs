@@ -159,6 +159,30 @@ public class OcrScannerTests
         Assert.Equal(expected, OcrScanner.ExtractMultiplier(input));
     }
 
+    // OCR reads the digits of a leading count as look-alike letters (#87). The first four rows are from the
+    // report's log.
+    [Theory]
+    [InlineData("IOX Divine Orb", 10, true, "divine orb")]
+    [InlineData("3x Divine Orb", 3, true, "divine orb")]
+    [InlineData("2x Divine Orb", 2, true, "divine orb")]
+    [InlineData("lx Divine Orb", 1, true, "divine orb")]
+    [InlineData("1Ox Divine Orb", 10, true, "divine orb")]      // half misread: was priced as a single
+    [InlineData("l2x Divine Orb", 12, true, "divine orb")]
+    [InlineData("2O x Divine Orb", 20, true, "divine orb")]
+    [InlineData("1Oх Сфера хаоса", 10, true, "сфера хаоса")]    // Cyrillic x
+    // Only the start of the row counts, and only a whole token.
+    [InlineData("Divine Orb IOX", 1, false, "divine orb iox")]
+    [InlineData("Divine IOX Orb", 1, false, "divine iox orb")]
+    [InlineData("Ioxodon Rune", 1, false, "ioxodon rune")]
+    [InlineData("Olroth's Saga", 1, false, "olroth s saga")]
+    [InlineData("Iron Rune", 1, false, "iron rune")]
+    [InlineData("OOX Divine Orb", 1, false, "oox divine orb")]  // no count starts with a zero
+    public void LeadingCount_ReadsLookalikeLettersOnlyAtTheStart(string raw, int count, bool isExplicit, string name)
+    {
+        Assert.Equal((count, isExplicit), OcrScanner.ReadQuantity(raw));
+        Assert.Equal(name, OcrScanner.StripLeadingNoise(NameNormalizer.Normalize(OcrScanner.StripTrailingStackCount(raw))));
+    }
+
     // Raw lines: Russian and zh-TW clients put the count in brackets after the name (#80).
     [Theory]
     [InlineData("Большая сфера царей (3)", 3, true)]

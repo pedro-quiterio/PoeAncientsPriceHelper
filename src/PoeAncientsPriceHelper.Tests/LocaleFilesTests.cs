@@ -43,6 +43,32 @@ public class LocaleFilesTests
         Assert.Equal("chaos orb", Load().Translate(localizedChaosOrb));
     }
 
+    // No shipped item name, localized or English, may look like a stack count (#87).
+    [Fact]
+    public void BundledLocales_NoNameStartsLikeACount()
+    {
+        int seen = 0;
+        foreach (var file in Directory.GetFiles(LocalesDir, "*.json"))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            foreach (var name in Strings(doc.RootElement))
+            {
+                var normalized = NameNormalizer.Normalize(name);
+                Assert.Equal(normalized, OcrScanner.RestoreLeadingDigits(normalized));
+                seen++;
+            }
+        }
+        Assert.True(seen > 800, $"expected every name in the locale files, got {seen}");
+
+        static IEnumerable<string> Strings(JsonElement e) => e.ValueKind switch
+        {
+            JsonValueKind.Object => e.EnumerateObject().SelectMany(p => Strings(p.Value).Prepend(p.Name)),
+            JsonValueKind.Array => e.EnumerateArray().SelectMany(Strings),
+            JsonValueKind.String => [e.GetString()!],
+            _ => [],
+        };
+    }
+
     // Issue #40: the OP's Russian client OCR'd clean Cyrillic names but every row MISSed because the
     // exchange panel's trailing stack marker "(N)" — with the count digit misread as a Cyrillic "З" —
     // survived into the name and broke the EXACT translation lookup. The full raw→strip→normalize→

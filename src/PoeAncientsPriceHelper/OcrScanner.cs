@@ -52,6 +52,10 @@ internal sealed class OcrScanner
     // BEFORE LeadingNoise, whose digit-token rule would otherwise swallow "6xarcanist" whole and
     // destroy the item name. Mirrors MultiplierPattern's "letter ok, trailing digit not" boundary.
     private static readonly Regex LeadingQuantity = new(@"^\s*\d{1,3}\s*[xх×](?![0-9])", RegexOptions.Compiled);
+    // The same marker at the start of a row, with digits OCR read as look-alike letters: "IOX Divine Orb"
+    // is "10x Divine Orb" (#87). Only the first token of the row counts, it can't start with a zero, and
+    // it must be followed by a space, so letters inside a name are never read as a count.
+    private static readonly Regex LookalikeQuantity = new(@"^([1-9il][0-9iloо]{0,2})\s*[xх×](?=\s)", RegexOptions.Compiled);
     // \p{L} (any-script letter), not [a-z]: an ASCII-only class would treat every Cyrillic/Greek
     // char as "non-alpha" and strip a whole non-Latin name to "" → REJ:short (#39). Leading
     // punctuation is removed; a leading accented Latin letter survives too. Digits are KEPT (\p{N} is
@@ -388,6 +392,7 @@ internal sealed class OcrScanner
     // back to a unit price. (See ScanEngine quantity memory.)
     internal static (int Multiplier, bool Explicit) ExtractMultiplierWithConfidence(string normalized)
     {
+        normalized = RestoreLeadingDigits(normalized);
         var m = MultiplierPattern.Match(normalized);
         // Fall back to a TRAILING marker ("Сфера хаоса х14", "… ×14") when there is no leading "Nx".
         // A localized client can render the stack quantity after the name; the marker is [xх×] here too.
@@ -395,6 +400,16 @@ internal sealed class OcrScanner
         if (m.Success && int.TryParse(m.Groups[1].Value, out var n) && n >= 1)
             return (Math.Min(n, 999), true);
         return (1, false);
+    }
+
+    // Turn a look-alike count at the start of a normalized row back into digits: "iox divine orb" →
+    // "10x divine orb". Any other row is returned unchanged.
+    internal static string RestoreLeadingDigits(string normalized)
+    {
+        var m = LookalikeQuantity.Match(normalized);
+        if (!m.Success) return normalized;
+        var digits = m.Groups[1].Value.Replace('i', '1').Replace('l', '1').Replace('o', '0').Replace('о', '0');
+        return digits + "x" + normalized[m.Length..];
     }
 
     // The quantity of a RAW OCR line. An "Nx" / "xN" marker is read from the FULL normalized text (the
@@ -446,7 +461,7 @@ internal sealed class OcrScanner
     {
         // Remove a leading "Nx" first — even when OCR glued it to the name. LeadingNoise's digit-token
         // rule would otherwise eat the whole "6xarcanist" token and leave only "s etcher".
-        var s = LeadingQuantity.Replace(normalized, "");
+        var s = LeadingQuantity.Replace(RestoreLeadingDigits(normalized), "");
         s = LeadingNoise.Replace(s, "");
         // If a quantity marker still exists, drop everything before (and including) it
         var qm = QuantityMarker.Match(s);
